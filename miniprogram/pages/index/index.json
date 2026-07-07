@@ -1,0 +1,15 @@
+{
+  "navigationBarTitleText": "有啥吃啥",
+  "navigationBarBackgroundColor": "#F76622",
+  "navigationBarTextStyle": "white",
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "search-bar": "/components/search-bar/index",
+    "ingredient-chip": "/components/ingredient-chip/index",
+    "feature-card": "/components/feature-card/index",
+    "recipe-card": "/components/recipe-card/index",
+    "loading-state": "/components/loading-state/index",
+    "error-state": "/components/error-state/index",
+    "empty-state": "/components/empty-state/index"
+  }
+}

@@ -1,0 +1,145 @@
+<view class="ingredients-page">
+  <view class="top-nav">
+    <view class="status-holder" style="height: {{statusBarHeight}}px;"></view>
+    <view class="nav-row">
+      <view class="back-button" bindtap="goBack">‹</view>
+      <view class="nav-title">选择食材</view>
+      <view class="nav-spacer"></view>
+    </view>
+  </view>
+
+  <view class="sheet">
+    <view class="search-row">
+      <search-bar
+        value="{{query}}"
+        placeholder="搜索食材，如：番茄、鸡蛋、牛肉"
+        show-button="{{false}}"
+        bind:inputchange="onSearchInput"
+        bind:search="onSearchConfirm"
+      />
+      <button class="clear-button {{selectedCount === 0 ? 'clear-disabled' : ''}}" bindtap="onClearSelected">清空</button>
+    </view>
+
+    <loading-state
+      wx:if="{{loading}}"
+      title="正在整理食材"
+      description="马上就能开始选择"
+    />
+
+    <error-state
+      wx:elif="{{errorMessage}}"
+      title="加载失败"
+      description="{{errorMessage}}"
+      action-text="重试"
+      bind:actiontap="onRetry"
+    />
+
+    <block wx:else>
+      <view class="body">
+        <scroll-view class="category-list" scroll-y enhanced show-scrollbar="{{false}}">
+          <view
+            wx:for="{{categories}}"
+            wx:key="id"
+            class="category-item {{item.active ? 'category-active' : ''}}"
+            data-id="{{item.id}}"
+            bindtap="onCategoryTap"
+          >
+            <view class="category-mark"></view>
+            <text class="category-icon">{{item.icon}}</text>
+            <text class="category-name">{{item.name}}</text>
+          </view>
+        </scroll-view>
+
+        <scroll-view class="ingredient-panel" scroll-y enhanced show-scrollbar="{{false}}">
+          <view wx:if="{{query}}" class="panel-section">
+            <view class="section-title">搜索结果</view>
+            <empty-state
+              wx:if="{{noResult}}"
+              title="没有找到相关食材"
+              description="可以换个名称或别名试试，比如“番茄”“土豆”。"
+            />
+            <view wx:else class="ingredient-grid">
+              <ingredient-card
+                wx:for="{{displayIngredients}}"
+                wx:key="id"
+                ingredient-id="{{item.id}}"
+                name="{{item.name}}"
+                icon="{{item.icon}}"
+                selected="{{item.selected}}"
+                bind:cardtap="onIngredientTap"
+              />
+            </view>
+          </view>
+
+          <block wx:else>
+            <view wx:if="{{recentIngredients.length > 0}}" class="panel-section">
+              <view class="section-title">最近使用</view>
+              <scroll-view class="recent-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+                <view class="recent-row">
+                  <ingredient-chip
+                    wx:for="{{recentIngredients}}"
+                    wx:key="id"
+                    ingredient-id="{{item.id}}"
+                    name="{{item.name}}"
+                    icon="{{item.icon}}"
+                    selected="{{item.selected}}"
+                    bind:chiptap="onIngredientTap"
+                  />
+                </view>
+              </scroll-view>
+            </view>
+
+            <view class="panel-section">
+              <view class="section-title">{{activeCategoryName}}</view>
+              <empty-state
+                wx:if="{{noResult}}"
+                title="这个分类暂时没有食材"
+                description="换个分类看看，或者用搜索快速查找。"
+              />
+              <view wx:else class="ingredient-grid">
+                <ingredient-card
+                  wx:for="{{displayIngredients}}"
+                  wx:key="id"
+                  ingredient-id="{{item.id}}"
+                  name="{{item.name}}"
+                  icon="{{item.icon}}"
+                  selected="{{item.selected}}"
+                  bind:cardtap="onIngredientTap"
+                />
+              </view>
+            </view>
+          </block>
+        </scroll-view>
+      </view>
+    </block>
+  </view>
+
+  <view class="bottom-bar safe-bottom">
+    <view class="selected-area">
+      <view wx:if="{{selectedCount > 0}}" class="selected-summary">
+        <text>已选 </text>
+        <text class="selected-count">{{selectedCount}}</text>
+        <text> 种食材</text>
+      </view>
+      <view wx:else class="selected-summary muted">还没选食材</view>
+
+      <scroll-view wx:if="{{selectedCount > 0}}" class="selected-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+        <view class="selected-row">
+          <ingredient-chip
+            wx:for="{{selectedIngredients}}"
+            wx:key="id"
+            ingredient-id="{{item.id}}"
+            name="{{item.name}}"
+            icon="{{item.icon}}"
+            removable="{{true}}"
+            selected="{{true}}"
+            bind:chiptap="onIngredientTap"
+          />
+        </view>
+      </scroll-view>
+
+      <view wx:else class="select-tip">选几个食材，我来看看能做什么。</view>
+    </view>
+    <button class="action-button" bindtap="onConfirmSelection">确认选择</button>
+  </view>
+</view>

@@ -1,0 +1,29 @@
+<view class="recipe-card card {{compact ? 'recipe-card-compact' : ''}} {{tile ? 'recipe-card-tile' : ''}}" bindtap="onCardTap">
+  <view class="cover-wrap">
+    <image class="recipe-cover" src="{{currentCover}}" mode="aspectFill" binderror="onImageError"></image>
+    <view wx:if="{{rankText}}" class="rank-badge">{{rankText}}</view>
+    <view wx:if="{{matchRateText}}" class="match-badge">{{matchRateText}}</view>
+  </view>
+  <view class="recipe-content">
+    <view class="title-row">
+      <view class="recipe-title">{{name}}</view>
+      <button wx:if="{{showAction}}" class="action-button" catchtap="onActionTap">{{actionText}}</button>
+    </view>
+    <view wx:if="{{description}}" class="recipe-desc">{{description}}</view>
+    <view class="recipe-meta">
+      <text wx:if="{{timeText}}" class="meta-text">{{timeText}}</text>
+      <text wx:if="{{timeText && difficultyText}}" class="dot"></text>
+      <text wx:if="{{difficultyText}}" class="meta-text">{{difficultyText}}</text>
+      <text wx:if="{{scoreText}}" class="dot"></text>
+      <text wx:if="{{scoreText}}" class="meta-text score">★ {{scoreText}}</text>
+      <text wx:if="{{cookedText}}" class="dot"></text>
+      <text wx:if="{{cookedText}}" class="meta-text">{{cookedText}}</text>
+    </view>
+    <view wx:if="{{ownedCountText || missingRequiredText || missingSeasoningText}}" class="stat-row">
+      <view wx:if="{{ownedCountText}}" class="stat-chip">{{ownedCountText}}</view>
+      <view wx:if="{{missingRequiredText}}" class="stat-chip warn">{{missingRequiredText}}</view>
+      <view wx:if="{{missingSeasoningText}}" class="stat-chip soft">{{missingSeasoningText}}</view>
+    </view>
+    <view wx:if="{{reason}}" class="reason">{{reason}}</view>
+  </view>
+</view>

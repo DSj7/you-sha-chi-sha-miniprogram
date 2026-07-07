@@ -1,0 +1,507 @@
+.detail-page {
+  min-height: 100vh;
+  padding-bottom: calc(132rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(132rpx + env(safe-area-inset-bottom));
+  background: var(--color-background);
+}
+
+.hero {
+  position: relative;
+  height: 500rpx;
+  overflow: hidden;
+  background: linear-gradient(135deg, #ff8b3c 0%, #f45b21 100%);
+}
+
+.hero-image {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-mask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 210rpx;
+  background: linear-gradient(180deg, rgba(244, 91, 33, 0.96) 0%, rgba(244, 91, 33, 0.5) 72%, rgba(244, 91, 33, 0) 100%);
+}
+
+.status-holder {
+  position: relative;
+  z-index: 2;
+}
+
+.nav-row {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0 32rpx;
+  background: linear-gradient(180deg, rgba(238, 96, 35, 0.95) 0%, rgba(238, 96, 35, 0.72) 100%);
+  backdrop-filter: blur(14rpx);
+}
+
+.nav-title {
+  flex: 1;
+  min-width: 0;
+  padding: 0 20rpx;
+  overflow: hidden;
+  color: #ffffff;
+  font-size: 33rpx;
+  font-weight: 800;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.round-button {
+  flex: 0 0 64rpx;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: #f45d22;
+  font-size: 66rpx;
+  font-weight: 300;
+  line-height: 54rpx;
+  text-align: center;
+  box-shadow: 0 8rpx 20rpx rgba(72, 40, 22, 0.14);
+}
+
+.favorite-button {
+  font-size: 36rpx;
+  font-weight: 800;
+  line-height: 64rpx;
+}
+
+.favorite-active {
+  background: #fff0dc;
+  color: #f45d22;
+}
+
+.content {
+  position: relative;
+  z-index: 3;
+  margin-top: -58rpx;
+  padding: 0 32rpx;
+}
+
+.summary-card {
+  padding: 30rpx 32rpx 28rpx;
+}
+
+.tag-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.tag {
+  height: 42rpx;
+  padding: 0 14rpx;
+  border-radius: var(--radius-pill);
+  background: #fff0dc;
+  color: #c96928;
+  font-size: 22rpx;
+  line-height: 42rpx;
+}
+
+.recipe-name {
+  margin-top: 20rpx;
+  color: var(--color-text);
+  font-size: 48rpx;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.recipe-desc {
+  margin-top: 12rpx;
+  color: var(--color-text-secondary);
+  font-size: 26rpx;
+  line-height: 1.55;
+}
+
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 28rpx;
+  padding-top: 24rpx;
+  border-top: 2rpx solid #f3e4d2;
+}
+
+.meta-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.meta-item + .meta-item {
+  border-left: 2rpx solid #f1e2d0;
+}
+
+.meta-icon {
+  color: #f47b20;
+  font-size: 38rpx;
+  line-height: 1;
+}
+
+.meta-value {
+  margin-top: 10rpx;
+  color: var(--color-text);
+  font-size: 28rpx;
+  font-weight: 800;
+}
+
+.meta-label {
+  margin-top: 6rpx;
+  color: var(--color-text-secondary);
+  font-size: 21rpx;
+}
+
+.section-card {
+  margin-top: 24rpx;
+  padding: 28rpx;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22rpx;
+}
+
+.section-title {
+  position: relative;
+  padding-left: 18rpx;
+  color: var(--color-text);
+  font-size: 31rpx;
+  font-weight: 800;
+}
+
+.section-title::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8rpx;
+  width: 6rpx;
+  height: 30rpx;
+  border-radius: 6rpx;
+  background: #f47b20;
+}
+
+.section-extra {
+  color: var(--color-text-secondary);
+  font-size: 24rpx;
+}
+
+.ingredient-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16rpx;
+}
+
+.ingredient-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 88rpx;
+  padding: 14rpx 16rpx;
+  border: 2rpx solid transparent;
+  border-radius: 20rpx;
+  background: #fff9f1;
+}
+
+.ingredient-item.owned {
+  border-color: #bde6c4;
+  background: #f0fbf0;
+}
+
+.ingredient-item.missing {
+  border-color: #f4d2b9;
+  background: #fff8f1;
+}
+
+.ingredient-icon {
+  flex: 0 0 auto;
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  background: #ffffff;
+  font-size: 30rpx;
+  line-height: 48rpx;
+  text-align: center;
+}
+
+.ingredient-info {
+  flex: 1;
+  min-width: 0;
+  margin-left: 12rpx;
+}
+
+.ingredient-name {
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: 25rpx;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ingredient-amount {
+  margin-top: 4rpx;
+  color: var(--color-text-secondary);
+  font-size: 21rpx;
+}
+
+.status-tag {
+  flex: 0 0 auto;
+  margin-left: 8rpx;
+  color: #d26d2b;
+  font-size: 20rpx;
+}
+
+.owned .status-tag {
+  color: #3f9a57;
+}
+
+.seasoning-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+
+.seasoning-item {
+  display: flex;
+  align-items: center;
+  min-height: 64rpx;
+  padding: 0 18rpx;
+  border-radius: 18rpx;
+  background: #fff8f0;
+  color: var(--color-text);
+  font-size: 25rpx;
+}
+
+.seasoning-item.owned {
+  background: #effaef;
+}
+
+.seasoning-icon {
+  width: 42rpx;
+  font-size: 28rpx;
+}
+
+.seasoning-name {
+  flex: 1;
+  font-weight: 700;
+}
+
+.seasoning-amount {
+  color: var(--color-text-secondary);
+  font-size: 22rpx;
+}
+
+.seasoning-status {
+  width: 72rpx;
+  margin-left: 14rpx;
+  color: #d26d2b;
+  font-size: 21rpx;
+  text-align: right;
+}
+
+.owned .seasoning-status {
+  color: #3f9a57;
+}
+
+.step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22rpx;
+}
+
+.step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 18rpx;
+  padding-bottom: 22rpx;
+  border-bottom: 2rpx solid #f5eadc;
+}
+
+.step-item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.step-number {
+  flex: 0 0 auto;
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff8d34 0%, #f45b21 100%);
+  color: #ffffff;
+  font-size: 26rpx;
+  font-weight: 800;
+  line-height: 52rpx;
+  text-align: center;
+}
+
+.step-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.step-text {
+  color: var(--color-text);
+  font-size: 27rpx;
+  line-height: 1.55;
+}
+
+.step-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 12rpx;
+  color: #8c7766;
+  font-size: 22rpx;
+}
+
+.timer-pill {
+  padding: 0 14rpx;
+  border-radius: var(--radius-pill);
+  background: #fff0dc;
+  color: #e4671c;
+}
+
+.tips {
+  margin-top: 12rpx;
+  padding: 14rpx 16rpx;
+  border-radius: 16rpx;
+  background: #fff8ef;
+  color: #95673e;
+  font-size: 23rpx;
+  line-height: 1.45;
+}
+
+.step-image {
+  flex: 0 0 auto;
+  width: 150rpx;
+  height: 104rpx;
+  border-radius: 18rpx;
+  background: #fff0dc;
+}
+
+.tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.tool-chip {
+  height: 54rpx;
+  padding: 0 18rpx;
+  border-radius: var(--radius-pill);
+  background: #fff0dc;
+  color: #d96b2a;
+  font-size: 24rpx;
+  line-height: 54rpx;
+}
+
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  padding: 22rpx 32rpx;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 -10rpx 30rpx rgba(116, 78, 43, 0.1);
+}
+
+.start-button {
+  height: 88rpx;
+  margin: 0;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, #ff912f 0%, #f45d22 100%);
+  color: #ffffff;
+  font-size: 30rpx;
+  font-weight: 800;
+  line-height: 88rpx;
+}
+
+.start-button::after,
+.state-button::after,
+.ghost-button::after {
+  border: none;
+}
+
+.loading-page,
+.error-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 160rpx 32rpx 48rpx;
+  background: var(--color-background);
+}
+
+.loading-page {
+  text-align: center;
+}
+
+.loading-dot {
+  width: 44rpx;
+  height: 44rpx;
+  margin: 0 auto 22rpx;
+  border-radius: 50%;
+  background: #f47b20;
+}
+
+.state-card {
+  padding: 58rpx 36rpx;
+  text-align: center;
+}
+
+.state-title {
+  color: var(--color-text);
+  font-size: 32rpx;
+  font-weight: 800;
+}
+
+.state-desc {
+  margin-top: 12rpx;
+  color: var(--color-text-secondary);
+  font-size: 25rpx;
+  line-height: 1.6;
+}
+
+.danger-text {
+  color: var(--color-danger);
+}
+
+.state-button,
+.ghost-button {
+  width: 220rpx;
+  height: 74rpx;
+  margin-top: 28rpx;
+  border-radius: var(--radius-pill);
+  font-size: 26rpx;
+  line-height: 74rpx;
+}
+
+.state-button {
+  background: #f47b20;
+  color: #ffffff;
+}
+
+.ghost-button {
+  background: #fff4e6;
+  color: #e4671c;
+}

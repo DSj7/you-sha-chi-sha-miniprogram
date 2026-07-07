@@ -1,0 +1,9 @@
+{
+  "desc": "有啥吃啥 sitemap",
+  "rules": [
+    {
+      "action": "allow",
+      "page": "*"
+    }
+  ]
+}

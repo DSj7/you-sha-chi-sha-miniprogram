@@ -1,0 +1,6 @@
+<view class="feature-card {{variant}} {{compact ? 'compact' : ''}}" bindtap="onTap">
+  <view class="feature-visual">{{visual}}</view>
+  <view class="feature-title">{{title}}</view>
+  <view wx:if="{{description && !compact}}" class="feature-desc">{{description}}</view>
+  <view wx:if="{{showArrow && !compact}}" class="feature-arrow">›</view>
+</view>

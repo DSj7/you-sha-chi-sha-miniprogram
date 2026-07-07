@@ -1,0 +1,7 @@
+<view class="loading card">
+  <view class="loading-dot"></view>
+  <view>
+    <view class="loading-title">{{title}}</view>
+    <view wx:if="{{description}}" class="loading-desc">{{description}}</view>
+  </view>
+</view>

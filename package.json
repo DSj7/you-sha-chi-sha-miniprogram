@@ -1,0 +1,14 @@
+{
+  "name": "you-sha-chi-sha",
+  "version": "0.1.0",
+  "private": true,
+  "description": "有啥吃啥微信小程序基础工程",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "validate:data": "node scripts/validate-data.js",
+    "test:recommend": "node scripts/test-recommend.js"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}

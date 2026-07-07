@@ -1,0 +1,89 @@
+<view class="profile-page">
+  <loading-state
+    wx:if="{{loading}}"
+    title="正在读取我的信息"
+    description="从本地存储中整理收藏和历史"
+  />
+
+  <error-state
+    wx:elif="{{errorMessage}}"
+    title="我的页面加载失败"
+    description="{{errorMessage}}"
+    action-text="重试"
+    bind:actiontap="onRetry"
+  />
+
+  <block wx:else>
+  <view class="profile-card card">
+    <view class="avatar">{{profile.avatarText}}</view>
+    <view class="profile-main">
+      <view class="nickname">{{profile.nickname}}</view>
+      <view class="slogan">{{profile.slogan}}</view>
+    </view>
+  </view>
+
+  <view class="stats-grid">
+    <view class="stat-card card">
+      <view class="stat-value">{{favoriteCount}}</view>
+      <view class="stat-label">收藏菜谱</view>
+    </view>
+    <view class="stat-card card">
+      <view class="stat-value">{{historyCount}}</view>
+      <view class="stat-label">浏览历史</view>
+    </view>
+    <view class="stat-card card">
+      <view class="stat-value">{{selectedCount}}</view>
+      <view class="stat-label">已选食材</view>
+    </view>
+  </view>
+
+  <view class="menu-card card">
+    <view class="menu-row" bindtap="goToFavorites">
+      <view class="menu-icon">♡</view>
+      <view class="menu-title">我的收藏</view>
+      <view class="menu-extra">{{favoriteCount}} 道 ›</view>
+    </view>
+    <view class="menu-row" bindtap="onHistoryEntryTap">
+      <view class="menu-icon">⌚</view>
+      <view class="menu-title">浏览历史</view>
+      <view class="menu-extra">{{historyCount}} 条 ›</view>
+    </view>
+    <view class="menu-row" bindtap="onClearCache">
+      <view class="menu-icon">⌫</view>
+      <view class="menu-title">清除缓存</view>
+      <view class="menu-extra">食材、收藏、历史</view>
+    </view>
+  </view>
+
+  <view class="section-head">
+    <view class="section-title">最近浏览</view>
+    <view class="section-extra">最多保留 50 条</view>
+  </view>
+
+  <empty-state
+    wx:if="{{historyEmpty}}"
+    title="还没有浏览历史"
+    description="打开菜谱详情后，会自动记录在这里。"
+    action-text="去榜单看看"
+    bind:actiontap="goToRanking"
+  />
+
+  <view wx:else class="history-list">
+    <recipe-card
+      wx:for="{{historyRecipes}}"
+      wx:key="id"
+      recipe-id="{{item.id}}"
+      name="{{item.name}}"
+      description="{{item.description}}"
+      cover-image="{{item.coverImage}}"
+      time-text="{{item.timeText}}"
+      difficulty-text="{{item.difficultyText}}"
+      score-text="{{item.scoreText}}"
+      cooked-text="{{item.cookedText}}"
+      reason="{{item.reason}}"
+      compact="{{true}}"
+      bind:taprecipe="onRecipeTap"
+    />
+  </view>
+  </block>
+</view>

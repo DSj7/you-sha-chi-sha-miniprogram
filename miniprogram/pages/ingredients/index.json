@@ -1,0 +1,12 @@
+{
+  "navigationBarTitleText": "食材",
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "search-bar": "/components/search-bar/index",
+    "ingredient-card": "/components/ingredient-card/index",
+    "ingredient-chip": "/components/ingredient-chip/index",
+    "loading-state": "/components/loading-state/index",
+    "error-state": "/components/error-state/index",
+    "empty-state": "/components/empty-state/index"
+  }
+}

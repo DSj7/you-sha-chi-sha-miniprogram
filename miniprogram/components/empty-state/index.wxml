@@ -1,0 +1,5 @@
+<view class="state card">
+  <view class="state-title">{{title}}</view>
+  <view wx:if="{{description}}" class="state-desc">{{description}}</view>
+  <button wx:if="{{actionText}}" class="state-button" bindtap="onActionTap">{{actionText}}</button>
+</view>

@@ -1,0 +1,40 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/ingredients/index",
+    "pages/recipe-list/index",
+    "pages/recipe-detail/index",
+    "pages/ranking/index",
+    "pages/favorites/index",
+    "pages/profile/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "有啥吃啥",
+    "navigationBarBackgroundColor": "#FFF7EA",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#FFF7EA",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "color": "#8C7766",
+    "selectedColor": "#F47B20",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/ranking/index",
+        "text": "榜单"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "text": "我的"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

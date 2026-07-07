@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "菜谱详情",
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "loading-state": "/components/loading-state/index",
+    "error-state": "/components/error-state/index",
+    "bottom-action-bar": "/components/bottom-action-bar/index"
+  }
+}

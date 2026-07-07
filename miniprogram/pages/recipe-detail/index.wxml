@@ -1,0 +1,127 @@
+<view class="detail-page">
+  <view wx:if="{{loading}}" class="loading-page">
+    <loading-state title="正在读取菜谱" description="马上打开厨房小本本" />
+  </view>
+
+  <view wx:elif="{{errorMessage}}" class="error-page">
+    <error-state
+      title="{{errorTitle}}"
+      description="{{errorMessage}}"
+      action-text="重试"
+      bind:actiontap="onRetry"
+    />
+    <button class="ghost-button" bindtap="goBack">返回</button>
+  </view>
+
+  <block wx:else>
+    <view class="hero">
+      <image class="hero-image" src="{{coverImage}}" mode="aspectFill" binderror="onImageError"></image>
+      <view class="hero-mask"></view>
+      <view class="status-holder" style="height: {{statusBarHeight}}px;"></view>
+      <view
+        class="nav-row"
+        style="top: {{statusBarHeight}}px; height: {{navBarHeight}}px; padding-right: {{capsuleReserveWidth}}px;"
+      >
+        <view class="round-button" bindtap="goBack">‹</view>
+        <view class="nav-title">菜谱详情</view>
+        <view class="round-button favorite-button {{isFavorite ? 'favorite-active' : ''}}" bindtap="onFavoriteTap">
+          {{isFavorite ? '♥' : '♡'}}
+        </view>
+      </view>
+    </view>
+
+    <view class="content">
+      <view class="summary-card card">
+        <view class="tag-line">
+          <view wx:for="{{tags}}" wx:key="*this" class="tag">{{item}}</view>
+        </view>
+        <view class="recipe-name">{{recipeName}}</view>
+        <view class="recipe-desc">{{description}}</view>
+
+        <view class="meta-grid">
+          <view class="meta-item">
+            <view class="meta-icon">⏱</view>
+            <view class="meta-value">{{timeText}}</view>
+            <view class="meta-label">烹饪时间</view>
+          </view>
+          <view class="meta-item">
+            <view class="meta-icon">★</view>
+            <view class="meta-value">{{difficultyText}}</view>
+            <view class="meta-label">难度</view>
+          </view>
+          <view class="meta-item">
+            <view class="meta-icon">👍</view>
+            <view class="meta-value">{{scoreText}}</view>
+            <view class="meta-label">{{cookedText}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="section-card card">
+        <view class="section-head">
+          <view class="section-title">食材清单</view>
+          <view class="section-extra">{{ingredientCount}} 种食材</view>
+        </view>
+        <view class="ingredient-grid">
+          <view wx:for="{{ingredients}}" wx:key="id" class="ingredient-item {{item.owned ? 'owned' : 'missing'}}">
+            <view class="ingredient-icon">{{item.icon}}</view>
+            <view class="ingredient-info">
+              <view class="ingredient-name">{{item.name}}</view>
+              <view class="ingredient-amount">{{item.amount}}</view>
+            </view>
+            <view class="status-tag">{{item.statusText}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="section-card card">
+        <view class="section-head">
+          <view class="section-title">调味料</view>
+          <view class="section-extra">缺 {{missingSeasoningCount}} 种</view>
+        </view>
+        <view class="seasoning-list">
+          <view wx:for="{{seasonings}}" wx:key="id" class="seasoning-item {{item.owned ? 'owned' : 'missing'}}">
+            <text class="seasoning-icon">{{item.icon}}</text>
+            <text class="seasoning-name">{{item.name}}</text>
+            <text class="seasoning-amount">{{item.amount}}</text>
+            <text class="seasoning-status">{{item.statusText}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="section-card card">
+        <view class="section-head">
+          <view class="section-title">步骤</view>
+          <view class="section-extra">{{stepCount}} 步</view>
+        </view>
+        <view class="step-list">
+          <view wx:for="{{steps}}" wx:key="order" class="step-item">
+            <view class="step-number">{{item.order}}</view>
+            <view class="step-main">
+              <view class="step-text">{{item.text}}</view>
+              <view class="step-meta">
+                <text>火候：{{item.heatText}}</text>
+                <text wx:if="{{item.timerText}}" class="timer-pill" data-seconds="{{item.timerSeconds}}" bindtap="onTimerTap">
+                  计时 {{item.timerText}}
+                </text>
+              </view>
+              <view wx:if="{{item.tips}}" class="tips">小贴士：{{item.tips}}</view>
+            </view>
+            <image class="step-image" src="{{item.image}}" mode="aspectFill" binderror="onStepImageError"></image>
+          </view>
+        </view>
+      </view>
+
+      <view class="section-card card">
+        <view class="section-head">
+          <view class="section-title">需要厨具</view>
+        </view>
+        <view class="tool-row">
+          <view wx:for="{{requiredTools}}" wx:key="*this" class="tool-chip">{{item}}</view>
+        </view>
+      </view>
+    </view>
+
+    <bottom-action-bar button-text="开始做菜" bind:actiontap="onStartCooking" />
+  </block>
+</view>

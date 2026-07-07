@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+miniprogram_npm/
+
+# Logs and caches
+*.log
+.cache/
+.tmp/
+tmp/
+.tmp-*
+devtools-window.png
+
+# Environment and secrets
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# WeChat developer local/private config
+project.private.config.json

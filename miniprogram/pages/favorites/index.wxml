@@ -1,0 +1,48 @@
+<view class="favorites-page">
+  <view class="header">
+    <view class="page-title">我的收藏</view>
+    <view class="page-subtitle">常做的菜谱都在这里，想做时不用再找。</view>
+  </view>
+
+  <loading-state
+    wx:if="{{loading}}"
+    title="正在读取收藏"
+    description="从本地存储中整理你的菜谱"
+  />
+
+  <error-state
+    wx:elif="{{errorMessage}}"
+    title="收藏加载失败"
+    description="{{errorMessage}}"
+    action-text="重试"
+    bind:actiontap="onRetry"
+  />
+
+  <empty-state
+    wx:elif="{{empty}}"
+    title="还没有收藏菜谱"
+    description="看到喜欢的菜谱点一下收藏，就会出现在这里。"
+    action-text="去榜单看看"
+    bind:actiontap="goToRanking"
+  />
+
+  <view wx:else class="recipe-list">
+    <recipe-card
+      wx:for="{{recipes}}"
+      wx:key="id"
+      recipe-id="{{item.id}}"
+      name="{{item.name}}"
+      description="{{item.description}}"
+      cover-image="{{item.coverImage}}"
+      time-text="{{item.timeText}}"
+      difficulty-text="{{item.difficultyText}}"
+      score-text="{{item.scoreText}}"
+      cooked-text="{{item.cookedText}}"
+      reason="{{item.reason}}"
+      show-action="{{true}}"
+      action-text="取消收藏"
+      bind:taprecipe="onRecipeTap"
+      bind:actiontap="onCancelFavorite"
+    />
+  </view>
+</view>

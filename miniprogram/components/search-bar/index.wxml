@@ -1,0 +1,15 @@
+<view class="search-bar">
+  <view class="search-box">
+    <text class="search-icon">搜</text>
+    <input
+      class="search-input"
+      value="{{value}}"
+      placeholder="{{placeholder}}"
+      placeholder-class="search-placeholder"
+      confirm-type="search"
+      bindinput="onInput"
+      bindconfirm="onConfirm"
+    />
+  </view>
+  <button wx:if="{{showButton}}" class="search-button" bindtap="onSearchTap">{{buttonText}}</button>
+</view>

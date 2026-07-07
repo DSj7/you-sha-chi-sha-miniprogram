@@ -1,0 +1,58 @@
+.ranking-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 32rpx;
+  padding-bottom: calc(48rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
+  background: var(--color-background);
+}
+
+.header {
+  padding: 8rpx 0 24rpx;
+}
+
+.page-title {
+  color: var(--color-text);
+  font-size: 44rpx;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.page-subtitle {
+  margin-top: 10rpx;
+  color: var(--color-text-secondary);
+  font-size: 25rpx;
+  line-height: 1.6;
+}
+
+.sort-card {
+  display: flex;
+  gap: 14rpx;
+  padding: 8rpx;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.76);
+}
+
+.sort-pill {
+  flex: 1;
+  height: 64rpx;
+  border-radius: var(--radius-pill);
+  color: var(--color-text-secondary);
+  font-size: 25rpx;
+  font-weight: 700;
+  line-height: 64rpx;
+  text-align: center;
+}
+
+.sort-active {
+  background: #f47b20;
+  color: #ffffff;
+  box-shadow: 0 8rpx 18rpx rgba(244, 123, 32, 0.24);
+}
+
+.recipe-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+  margin-top: 24rpx;
+}

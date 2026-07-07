@@ -1,0 +1,5 @@
+<view class="chip {{selected ? 'chip-selected' : ''}}" bindtap="onTap">
+  <text wx:if="{{icon}}" class="chip-icon">{{icon}}</text>
+  <text class="chip-name">{{name}}</text>
+  <text wx:if="{{removable}}" class="remove-mark">×</text>
+</view>

@@ -1,0 +1,3 @@
+<view class="bottom-action safe-bottom">
+  <button class="primary-button {{disabled ? 'disabled' : ''}}" disabled="{{disabled}}" bindtap="onTap">{{buttonText}}</button>
+</view>

@@ -1,0 +1,32 @@
+:host {
+  display: block;
+}
+
+.bottom-action {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  padding: var(--space-md) var(--space-lg);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 -8rpx 28rpx rgba(116, 78, 43, 0.08);
+}
+
+.primary-button {
+  height: 88rpx;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: #ffffff;
+  font-size: var(--font-md);
+  font-weight: 700;
+  line-height: 88rpx;
+}
+
+.primary-button::after {
+  border: none;
+}
+
+.disabled {
+  opacity: 0.55;
+}

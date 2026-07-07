@@ -1,0 +1,5 @@
+<view class="ingredient-card {{selected ? 'ingredient-selected' : ''}}" bindtap="onTap">
+  <view class="ingredient-icon">{{icon}}</view>
+  <view class="ingredient-name">{{name}}</view>
+  <view class="select-dot">{{selected ? '✓' : '+'}}</view>
+</view>

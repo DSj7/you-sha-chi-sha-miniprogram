@@ -1,0 +1,93 @@
+<view class="recipe-list-page">
+  <view class="header">
+    <view class="page-title">推荐菜谱</view>
+    <view class="page-subtitle">根据你已选择的食材，优先推荐更容易做的菜。</view>
+  </view>
+
+  <loading-state
+    wx:if="{{loading}}"
+    title="正在计算推荐"
+    description="匹配食材、时间、难度和评分中"
+  />
+
+  <error-state
+    wx:elif="{{errorMessage}}"
+    title="获取失败"
+    description="{{errorMessage}}"
+    action-text="重试"
+    bind:actiontap="onRetry"
+  />
+
+  <block wx:else>
+    <empty-state
+      wx:if="{{noSelected}}"
+      title="还没有选择食材"
+      description="先选几个家里有的食材，我再帮你看看能做什么。"
+      action-text="去选择食材"
+      bind:actiontap="goToIngredients"
+    />
+
+    <block wx:else>
+      <view class="selected-card card">
+        <view class="selected-head">
+          <view>
+            <view class="section-title">已选择食材</view>
+            <view class="selected-count">{{selectedCount}} 种食材</view>
+          </view>
+          <view class="selected-actions">
+            <button class="link-button" bindtap="goToIngredients">继续添加</button>
+            <button class="link-button" bindtap="onReselect">重新选择</button>
+          </view>
+        </view>
+        <scroll-view class="selected-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+          <view class="selected-row">
+            <view wx:for="{{selectedIngredients}}" wx:key="id" class="selected-chip">
+              <text class="selected-icon">{{item.icon}}</text>
+              <text>{{item.name}}</text>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+
+      <view class="sort-card">
+        <view
+          wx:for="{{sortOptions}}"
+          wx:key="value"
+          class="sort-pill {{item.active ? 'sort-active' : ''}}"
+          data-value="{{item.value}}"
+          bindtap="onSortTap"
+        >
+          {{item.label}}
+        </view>
+      </view>
+
+      <empty-state
+        wx:if="{{noRecommendation}}"
+        title="暂时没有推荐结果"
+        description="可以增加一些常用食材，或者降低时间、难度等筛选要求。"
+        action-text="继续添加食材"
+        bind:actiontap="goToIngredients"
+      />
+
+      <view wx:else class="recipe-list">
+        <recipe-card
+          wx:for="{{recipes}}"
+          wx:key="id"
+          recipe-id="{{item.id}}"
+          name="{{item.name}}"
+          description="{{item.description}}"
+          cover-image="{{item.coverImage}}"
+          match-rate-text="匹配 {{item.matchRate}}%"
+          owned-count-text="已拥有 {{item.ownedCount}}"
+          missing-required-text="缺主料 {{item.missingRequiredCount}}"
+          missing-seasoning-text="缺调味 {{item.missingSeasoningCount}}"
+          time-text="{{item.timeText}}"
+          difficulty-text="{{item.difficultyText}}"
+          score-text="{{item.score}}"
+          reason="{{item.reason}}"
+          bind:taprecipe="onRecipeTap"
+        />
+      </view>
+    </block>
+  </block>
+</view>

@@ -1,0 +1,29 @@
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: 160rpx;
+  color: var(--color-text-secondary);
+  font-size: var(--font-sm);
+  text-align: left;
+}
+
+.loading-dot {
+  width: 18rpx;
+  height: 18rpx;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.loading-title {
+  color: var(--color-text);
+  font-size: 28rpx;
+  font-weight: 800;
+}
+
+.loading-desc {
+  margin-top: 6rpx;
+  color: var(--color-text-secondary);
+  font-size: 23rpx;
+}
