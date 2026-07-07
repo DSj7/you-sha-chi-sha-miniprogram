@@ -35,4 +35,11 @@ declare namespace wx {
   function navigateBack(options?: { delta?: number }): void
   function switchTab(options: { url: string }): void
   function showToast(options: { title: string; icon?: 'success' | 'error' | 'loading' | 'none'; duration?: number }): void
+
+  const cloud: {
+    callFunction(options: {
+      name: string
+      data?: Record<string, unknown>
+    }): Promise<{ result?: unknown }>
+  } | undefined
 }

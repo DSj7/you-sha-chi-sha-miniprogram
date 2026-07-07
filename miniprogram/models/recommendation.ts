@@ -1,5 +1,7 @@
 import type { Recipe } from './recipe'
 
+export type RecommendationSource = 'rule' | 'mock-ai' | 'ai' | 'fallback'
+
 export interface RecipeRecommendation {
   recipe: Recipe
   matchScore: number
@@ -8,5 +10,7 @@ export interface RecipeRecommendation {
   missingRequiredIngredientIds: string[]
   missingSeasoningIds: string[]
   reason: string
-  source: 'rule'
+  source: RecommendationSource
+  aiReason?: string
+  provider?: string
 }

@@ -3,7 +3,8 @@ export const STORAGE_KEYS = {
   recentIngredientIds: 'you_sha_chi_sha_recent_ingredient_ids',
   favoriteRecipeIds: 'you_sha_chi_sha_favorite_recipe_ids',
   browsingHistoryRecipeIds: 'you_sha_chi_sha_browsing_history_recipe_ids',
-  userProfile: 'you_sha_chi_sha_user_profile'
+  userProfile: 'you_sha_chi_sha_user_profile',
+  aiMode: 'you_sha_chi_sha_ai_mode'
 } as const
 
 export const THEME = {

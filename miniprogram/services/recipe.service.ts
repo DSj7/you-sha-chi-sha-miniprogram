@@ -1,7 +1,8 @@
 import { mockRecipes } from '../mock/recipes'
-import { mockIngredients } from '../mock/ingredients'
 import type { Recipe } from '../models/recipe'
 import type { RecipeRecommendation } from '../models/recommendation'
+import { getAiRecommendations, mergeAiRecommendations, toAiRecommendationCandidates } from './ai.service'
+import { getIngredientsByIds, searchIngredients } from './ingredient.service'
 import {
   calculateRecommendation,
   recommendRecipes,
@@ -51,10 +52,25 @@ export async function getRecommendedRecipes(
   selectedIngredientIds: string[],
   options: RecommendationScoreOptions = {}
 ): Promise<RecipeRecommendation[]> {
-  return recommendRecipes(mockRecipes, {
+  const localRecommendations = recommendRecipes(mockRecipes, {
     ingredientIds: selectedIngredientIds,
     ...options
   })
+
+  if (localRecommendations.length === 0) {
+    return localRecommendations
+  }
+
+  const selectedIngredients = await getIngredientsByIds(selectedIngredientIds)
+  const aiResponse = await getAiRecommendations({
+    selectedIngredientIds,
+    selectedIngredients,
+    candidateRecipes: localRecommendations.map((item) => item.recipe),
+    candidates: toAiRecommendationCandidates(localRecommendations),
+    preference: options
+  })
+
+  return mergeAiRecommendations(localRecommendations, aiResponse)
 }
 
 export async function getPopularRecipes(
@@ -87,8 +103,7 @@ export async function searchRecipes(
       : getPopularRecipes(limit)
   }
 
-  const ingredientIdsByQuery = mockIngredients
-    .filter((ingredient) => ingredient.searchableText.includes(normalizedQuery))
+  const ingredientIdsByQuery = (await searchIngredients(normalizedQuery))
     .map((ingredient) => ingredient.id)
 
   const matchedIngredientSet = new Set(ingredientIdsByQuery)
