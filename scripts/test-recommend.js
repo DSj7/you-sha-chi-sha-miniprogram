@@ -77,6 +77,7 @@ const tomatoEgg = recipe({
   mainIngredientIds: ['ing_tomato', 'ing_egg'],
   optionalIngredientIds: ['ing_green_onion'],
   seasoningIds: ['ing_salt', 'ing_sugar'],
+  allergenTags: ['egg'],
   score: 4.8,
   cookedCount: 500
 })
@@ -87,6 +88,7 @@ const eggToast = recipe({
   requiredIngredientIds: ['ing_egg', 'ing_toast'],
   mainIngredientIds: ['ing_egg', 'ing_toast'],
   seasoningIds: ['ing_salt'],
+  allergenTags: ['egg', 'gluten'],
   score: 4.4,
   cookedCount: 180
 })
@@ -97,6 +99,7 @@ const tofuDish = recipe({
   requiredIngredientIds: ['ing_tofu', 'ing_pork_mince'],
   mainIngredientIds: ['ing_tofu', 'ing_pork_mince'],
   seasoningIds: ['ing_chili_bean_paste', 'ing_soy_sauce'],
+  allergenTags: ['soy'],
   score: 4.9,
   cookedCount: 620
 })
@@ -113,6 +116,19 @@ const porkDish = recipe({
   cookedCount: 700
 })
 
+const lightTofu = recipe({
+  id: 'recipe_light_tofu',
+  name: '清淡豆腐汤',
+  category: 'light',
+  tags: ['清淡', '汤'],
+  requiredIngredientIds: ['ing_tofu'],
+  mainIngredientIds: ['ing_tofu'],
+  seasoningIds: ['ing_salt'],
+  servings: 4,
+  score: 4.3,
+  cookedCount: 100
+})
+
 const potatoBeef = recipe({
   id: 'recipe_potato_beef',
   name: '土豆炖牛肉',
@@ -121,6 +137,7 @@ const potatoBeef = recipe({
   seasoningIds: ['ing_salt', 'ing_soy_sauce'],
   timeMinutes: 45,
   cookTime: 45,
+  difficulty: 'medium',
   score: 4.6,
   cookedCount: 300
 })
@@ -133,6 +150,17 @@ const tripleIngredientDish = recipe({
   seasoningIds: ['ing_salt'],
   score: 4.1,
   cookedCount: 90
+})
+
+const tomatoEggQuick = recipe({
+  id: 'recipe_tomato_egg_quick',
+  name: '快手番茄炒蛋',
+  requiredIngredientIds: ['ing_tomato', 'ing_egg'],
+  mainIngredientIds: ['ing_tomato', 'ing_egg'],
+  seasoningIds: ['ing_salt'],
+  allergenTags: ['egg'],
+  score: 4.7,
+  cookedCount: 460
 })
 
 const recipes = [eggToast, potatoBeef, tomatoEgg, tofuDish, porkDish]
@@ -239,6 +267,63 @@ function testStableSorting() {
   assert.deepStrictEqual(first, second)
 }
 
+function testHardFilters() {
+  const allergenResults = recommendRecipes([tomatoEgg, eggToast, tofuDish], {
+    ingredientIds: ['ing_egg', 'ing_tofu'],
+    allergenTags: ['egg']
+  })
+  assert(!ids(allergenResults).includes('recipe_tomato_egg'))
+  assert(!ids(allergenResults).includes('recipe_egg_toast'))
+  assert(ids(allergenResults).includes('recipe_mapo_tofu'))
+
+  const dislikedResults = recommendRecipes([tomatoEgg, eggToast], {
+    ingredientIds: ['ing_tomato', 'ing_egg'],
+    dislikedIngredientIds: ['ing_tomato']
+  })
+  assert(!ids(dislikedResults).includes('recipe_tomato_egg'))
+  assert(ids(dislikedResults).includes('recipe_egg_toast'))
+
+  const timeResults = recommendRecipes([porkDish, tomatoEgg], {
+    ingredientIds: ['ing_pork_belly', 'ing_egg'],
+    maxTimeMinutes: 30
+  })
+  assert(!ids(timeResults).includes('recipe_braised_pork'))
+
+  const difficultyResults = recommendRecipes([potatoBeef, tomatoEgg], {
+    ingredientIds: ['ing_potato', 'ing_tomato'],
+    maxDifficulty: 'easy'
+  })
+  assert(!ids(difficultyResults).includes('recipe_potato_beef'))
+}
+
+function testTastePreferenceBoost() {
+  const results = recommendRecipes([tomatoEgg, lightTofu], {
+    ingredientIds: [],
+    tasteTags: ['清淡']
+  })
+
+  assert.strictEqual(results[0].recipe.id, 'recipe_light_tofu')
+}
+
+function testRecentRecipesAreDemoted() {
+  const results = recommendRecipes([tomatoEgg, tomatoEggQuick], {
+    ingredientIds: ['ing_tomato', 'ing_egg'],
+    recentRecipeIds: ['recipe_tomato_egg']
+  })
+
+  assert(ids(results).indexOf('recipe_tomato_egg') > ids(results).indexOf('recipe_tomato_egg_quick'))
+}
+
+function testCommonIngredientAndFamilySizeBoost() {
+  const results = recommendRecipes([tomatoEgg, lightTofu], {
+    ingredientIds: [],
+    commonIngredientIds: ['ing_tofu'],
+    familySize: 4
+  })
+
+  assert.strictEqual(results[0].recipe.id, 'recipe_light_tofu')
+}
+
 testSingleIngredientMatch()
 testMultipleIngredientMatch()
 testFullMatchSortsBeforePartial()
@@ -249,5 +334,9 @@ testSeasoningDoesNotDriveMainRanking()
 testMatchRateRange()
 testClearIngredientsReturnsHotList()
 testStableSorting()
+testHardFilters()
+testTastePreferenceBoost()
+testRecentRecipesAreDemoted()
+testCommonIngredientAndFamilySizeBoost()
 
-console.log('推荐算法测试通过：单食材、多食材、完全匹配、部分匹配、无结果、别名、调料权重、匹配度范围、清空热门、稳定排序。')
+console.log('推荐算法测试通过：单食材、多食材、完全匹配、部分匹配、无结果、别名、调料权重、匹配度范围、清空热门、稳定排序、硬过滤、口味加权、最近浏览降权、常用食材和家庭人数加权。')

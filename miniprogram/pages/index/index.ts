@@ -14,6 +14,11 @@ import {
   readSelectedIngredientIds,
   toggleIngredientSelection
 } from '../../stores/ingredient.store'
+import {
+  readBrowsingHistoryRecipeIds,
+  readUserProfile,
+  toRecommendationPreferences
+} from '../../stores/user.store'
 
 interface HomeIngredientView {
   id: string
@@ -65,6 +70,8 @@ interface IndexPageInstance {
   refreshRecipes(): Promise<void>
   onSearchTap(): Promise<void>
   updateRecipeSection(selectedIngredientIds: string[], options?: { loading?: boolean }): Promise<HomeRecipeView[]>
+  goToFridgeScan(): void
+  goToGeneratedRecipe(): void
   goToIngredients(): void
   goToRecipeList(): void
   goToRanking(): void
@@ -269,11 +276,16 @@ Page({
 
     try {
       const query = this.data.query.trim()
+      const [profile, recentRecipeIds] = await Promise.all([
+        readUserProfile(),
+        readBrowsingHistoryRecipeIds()
+      ])
+      const preference = toRecommendationPreferences(profile, recentRecipeIds)
       const recommendations = query
-        ? await searchRecipes(query, selectedIngredientIds, 12)
+        ? await searchRecipes(query, selectedIngredientIds, 12, preference)
         : selectedIngredientIds.length > 0
-          ? await getRecommendedRecipes(selectedIngredientIds).then((items) => items.slice(0, HOME_RECIPE_LIMIT))
-          : await getPopularRecipes(HOME_RECIPE_LIMIT)
+          ? await getRecommendedRecipes(selectedIngredientIds, preference).then((items) => items.slice(0, HOME_RECIPE_LIMIT))
+          : await getPopularRecipes(HOME_RECIPE_LIMIT, preference)
       const recipeViews = recommendations.map(toRecipeView)
       const hasSelection = selectedIngredientIds.length > 0
 
@@ -399,6 +411,18 @@ Page({
     })
   },
 
+  goToFridgeScan() {
+    wx.navigateTo({
+      url: '/pages/fridge-scan/index'
+    })
+  },
+
+  goToGeneratedRecipe() {
+    wx.navigateTo({
+      url: '/pages/generated-recipe/index'
+    })
+  },
+
   goToRecipeList() {
     wx.navigateTo({
       url: '/pages/recipe-list/index'
@@ -422,6 +446,16 @@ Page({
 
     if (action === 'ingredients') {
       this.goToIngredients()
+      return
+    }
+
+    if (action === 'fridge-scan') {
+      this.goToFridgeScan()
+      return
+    }
+
+    if (action === 'generated-recipe') {
+      this.goToGeneratedRecipe()
       return
     }
 

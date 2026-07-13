@@ -24,8 +24,22 @@ declare namespace wx {
 
   interface SystemInfo {
     windowHeight?: number
+    windowWidth?: number
     statusBarHeight?: number
     safeArea?: SafeArea
+  }
+
+  type ChooseMediaSourceType = 'album' | 'camera'
+  type ChooseMediaType = 'image' | 'video' | 'mix'
+
+  interface ChooseMediaTempFile {
+    tempFilePath: string
+    size: number
+    width?: number
+    height?: number
+    duration?: number
+    fileType?: string
+    thumbTempFilePath?: string
   }
 
   function getSystemInfoSync(): SystemInfo
@@ -35,11 +49,28 @@ declare namespace wx {
   function navigateBack(options?: { delta?: number }): void
   function switchTab(options: { url: string }): void
   function showToast(options: { title: string; icon?: 'success' | 'error' | 'loading' | 'none'; duration?: number }): void
+  function chooseMedia(options: {
+    count?: number
+    mediaType?: ChooseMediaType[]
+    sourceType?: ChooseMediaSourceType[]
+    sizeType?: Array<'original' | 'compressed'>
+  }): Promise<{ tempFiles: ChooseMediaTempFile[]; type: string }>
+  function compressImage(options: {
+    src: string
+    quality?: number
+    compressedWidth?: number
+    compressedHeight?: number
+  }): Promise<{ tempFilePath: string }>
+  function getFileInfo(options: { filePath: string }): Promise<{ size: number; digest?: string; errMsg?: string }>
 
   const cloud: {
     callFunction(options: {
       name: string
       data?: Record<string, unknown>
     }): Promise<{ result?: unknown }>
+    uploadFile(options: {
+      cloudPath: string
+      filePath: string
+    }): Promise<{ fileID: string; statusCode?: number; errMsg?: string }>
   } | undefined
 }

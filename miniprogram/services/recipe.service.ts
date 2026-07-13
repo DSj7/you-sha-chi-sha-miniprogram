@@ -4,11 +4,11 @@ import type { RecipeRecommendation } from '../models/recommendation'
 import { getAiRecommendations, mergeAiRecommendations, toAiRecommendationCandidates } from './ai.service'
 import { getIngredientsByIds, searchIngredients } from './ingredient.service'
 import {
-  calculateRecommendation,
   recommendRecipes,
-  sortRecommendations,
   type RecommendationScoreOptions
 } from '../utils/recommend'
+
+const AI_RECOMMEND_CANDIDATE_LIMIT = 20
 
 export async function getAllRecipes(): Promise<Recipe[]> {
   return mockRecipes
@@ -55,7 +55,7 @@ export async function getRecommendedRecipes(
   const localRecommendations = recommendRecipes(mockRecipes, {
     ingredientIds: selectedIngredientIds,
     ...options
-  })
+  }).slice(0, AI_RECOMMEND_CANDIDATE_LIMIT)
 
   if (localRecommendations.length === 0) {
     return localRecommendations
@@ -65,7 +65,6 @@ export async function getRecommendedRecipes(
   const aiResponse = await getAiRecommendations({
     selectedIngredientIds,
     selectedIngredients,
-    candidateRecipes: localRecommendations.map((item) => item.recipe),
     candidates: toAiRecommendationCandidates(localRecommendations),
     preference: options
   })
@@ -74,9 +73,13 @@ export async function getRecommendedRecipes(
 }
 
 export async function getPopularRecipes(
-  limit = 12
+  limit = 12,
+  options: RecommendationScoreOptions = {}
 ): Promise<RecipeRecommendation[]> {
-  const recommendations = mockRecipes.map((recipe) => calculateRecommendation(recipe, []))
+  const recommendations = recommendRecipes(mockRecipes, {
+    ingredientIds: [],
+    ...options
+  })
 
   return recommendations
     .sort((a, b) => {
@@ -93,14 +96,15 @@ export async function getPopularRecipes(
 export async function searchRecipes(
   query: string,
   selectedIngredientIds: string[] = [],
-  limit = 20
+  limit = 20,
+  options: RecommendationScoreOptions = {}
 ): Promise<RecipeRecommendation[]> {
   const normalizedQuery = query.trim().toLowerCase()
 
   if (!normalizedQuery) {
     return selectedIngredientIds.length > 0
-      ? getRecommendedRecipes(selectedIngredientIds).then((items) => items.slice(0, limit))
-      : getPopularRecipes(limit)
+      ? getRecommendedRecipes(selectedIngredientIds, options).then((items) => items.slice(0, limit))
+      : getPopularRecipes(limit, options)
   }
 
   const ingredientIdsByQuery = (await searchIngredients(normalizedQuery))
@@ -129,11 +133,13 @@ export async function searchRecipes(
 
   if (selectedIngredientIds.length > 0) {
     return recommendRecipes(matchedRecipes, {
-      ingredientIds: selectedIngredientIds
+      ingredientIds: selectedIngredientIds,
+      ...options
     }).slice(0, limit)
   }
 
-  return sortRecommendations(
-    matchedRecipes.map((recipe) => calculateRecommendation(recipe, []))
-  ).slice(0, limit)
+  return recommendRecipes(matchedRecipes, {
+    ingredientIds: [],
+    ...options
+  }).slice(0, limit)
 }

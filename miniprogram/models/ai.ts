@@ -1,5 +1,5 @@
 import type { Ingredient } from './ingredient'
-import type { Recipe, RecipeDifficulty } from './recipe'
+import type { RecipeDifficulty } from './recipe'
 
 export type AiMode = 'mock' | 'cloud'
 
@@ -13,12 +13,14 @@ export type ApiResponse<T> = {
   error: string
   message?: string
   requestId?: string
+  validationIssues?: RecipeValidationIssue[]
 }
 
 export interface AiRecommendation {
   recipeId: string
   rank: number
   reason: string
+  alternativeSuggestions: string[]
   confidence: number
   tags?: string[]
 }
@@ -30,19 +32,81 @@ export interface RecognizedIngredient {
   aliases?: string[]
 }
 
+export interface GeneratedRecipeIngredient {
+  ingredientId: string
+  name: string
+  amount: string
+}
+
+export interface GeneratedRecipeStep {
+  order: number
+  text: string
+  ingredientIds: string[]
+  heat: 'none' | 'low' | 'medium' | 'high'
+  timerSeconds: number
+  tips: string
+}
+
+export interface GeneratedRecipeSubstitution {
+  ingredientId: string
+  ingredientName: string
+  substituteIngredientId: string
+  substituteName: string
+  note: string
+}
+
 export interface GeneratedRecipe {
   title: string
   description: string
-  ingredientNames: string[]
-  steps: string[]
-  estimatedTimeMinutes?: number
-  difficulty?: RecipeDifficulty
-  tips?: string[]
+  timeMinutes: number
+  difficulty: RecipeDifficulty
+  servings: number
+  ingredients: GeneratedRecipeIngredient[]
+  seasonings: GeneratedRecipeIngredient[]
+  steps: GeneratedRecipeStep[]
+  requiredTools: string[]
+  allergenTags: string[]
+  substitutions: GeneratedRecipeSubstitution[]
+  cookingTips: string[]
+  source: 'ai'
+}
+
+export interface GenerateRecipeInput {
+  availableIngredientIds: string[]
+  tastePreferences: string[]
+  dislikedIngredientIds: string[]
+  dislikedIngredients: string[]
+  allergenTags: string[]
+  maxTimeMinutes: number
+  maxDifficulty: RecipeDifficulty
+  servings: number
+  availableTools: string[]
+}
+
+export interface GeneratedRecipeResult {
+  generatedRecipeId: string
+  recipe: GeneratedRecipe
+}
+
+export interface RecipeValidationIssue {
+  code: string
+  message: string
+  path?: string
 }
 
 export interface AiChatMessage {
   role: 'system' | 'user' | 'assistant'
   content: string
+}
+
+export interface AiChatRequest {
+  mode: AiMode
+  messages: AiChatMessage[]
+}
+
+export interface AiChatResponse {
+  reply: string
+  source: 'cloud' | 'fallback'
 }
 
 export interface UserPreference {
@@ -53,6 +117,10 @@ export interface UserPreference {
   allergenTags?: string[]
   availableTools?: string[]
   tasteTags?: string[]
+  dietTypes?: string[]
+  commonIngredientIds?: string[]
+  familySize?: number
+  recentRecipeIds?: string[]
 }
 
 export interface AiRecommendationCandidate {
@@ -65,8 +133,11 @@ export interface AiRecommendationCandidate {
   matchScore: number
   matchRate: number
   matchedIngredientIds: string[]
+  matchedIngredientNames: string[]
   missingRequiredIngredientIds: string[]
+  missingRequiredIngredientNames: string[]
   missingSeasoningIds: string[]
+  missingSeasoningNames: string[]
 }
 
 export interface AiRecommendationRequest {
@@ -79,9 +150,9 @@ export interface AiRecommendationRequest {
 
 export interface AiRecommendationServiceInput {
   mode?: AiMode
+  timeoutMs?: number
   selectedIngredientIds: string[]
   selectedIngredients: Ingredient[]
-  candidateRecipes: Recipe[]
   candidates: AiRecommendationCandidate[]
   preference?: UserPreference
 }

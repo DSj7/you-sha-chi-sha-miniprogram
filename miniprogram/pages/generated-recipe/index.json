@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "AI 生成菜谱",
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "ingredient-chip": "/components/ingredient-chip/index",
+    "loading-state": "/components/loading-state/index"
+  }
+}

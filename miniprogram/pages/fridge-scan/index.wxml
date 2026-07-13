@@ -1,0 +1,123 @@
+<view class="fridge-scan-page">
+  <view class="scan-hero">
+    <view class="status-holder" style="height: {{statusBarHeight}}px;"></view>
+    <view class="nav-row">
+      <view class="back-button" bindtap="goBack">‹</view>
+      <view class="nav-title">冰箱识别</view>
+      <view class="nav-spacer"></view>
+    </view>
+    <view class="hero-copy">
+      <view class="hero-title">拍一下，识别家里现有食材</view>
+      <view class="hero-subtitle">识别结果会先让你确认，再加入推荐食材。</view>
+    </view>
+    <view class="source-actions">
+      <button class="source-button primary-button" loading="{{busy && step === 'preview'}}" disabled="{{busy}}" bindtap="onTakePhoto">拍照</button>
+      <button class="source-button ghost-button" disabled="{{busy}}" bindtap="onChooseAlbum">相册</button>
+    </view>
+  </view>
+
+  <view class="content">
+    <view wx:if="{{imagePath}}" class="preview-card">
+      <image class="preview-image" src="{{imagePath}}" mode="aspectFill"></image>
+      <view class="preview-info">
+        <view class="preview-title">图片预览</view>
+        <view class="preview-meta">{{imageSizeText}}</view>
+      </view>
+      <button class="retry-lite" disabled="{{busy}}" bindtap="onRetryRecognize">重新识别</button>
+    </view>
+
+    <view wx:if="{{busy}}" class="state-card">
+      <view class="spinner"></view>
+      <view class="state-title">{{progressText}}</view>
+      <view class="state-desc">
+        <block wx:if="{{step === 'uploading'}}">正在上传到微信云存储</block>
+        <block wx:elif="{{step === 'recognizing'}}">AI 正在分析图片中的食材</block>
+        <block wx:else>正在处理图片</block>
+      </view>
+    </view>
+
+    <view wx:if="{{errorMessage && !busy}}" class="notice-card error-card">
+      <view class="notice-title">处理失败</view>
+      <view class="notice-text">{{errorMessage}}</view>
+      <button wx:if="{{imagePath}}" class="notice-action" bindtap="onRetryRecognize">重试识别</button>
+    </view>
+
+    <view wx:if="{{emptyMessage && !busy}}" class="notice-card">
+      <view class="notice-title">需要你确认一下</view>
+      <view class="notice-text">{{emptyMessage}}</view>
+    </view>
+
+    <view wx:if="{{fallbackMessage && !busy}}" class="manual-card">
+      <view class="manual-text">{{fallbackMessage}}</view>
+      <button class="manual-button" bindtap="onManualSelect">手动选择食材</button>
+    </view>
+
+    <view class="result-section">
+      <view class="section-head">
+        <view class="section-title">识别结果</view>
+        <view wx:if="{{results.length > 0}}" class="section-count">已选 {{selectedCount}}</view>
+      </view>
+
+      <view wx:if="{{pendingConfirmCount > 0}}" class="hint warning-hint">
+        {{pendingConfirmCount}} 个低置信度结果需要确认后才会保存。
+      </view>
+      <view wx:if="{{unknownCount > 0}}" class="hint">
+        {{unknownCount}} 个未知结果需要修改为标准食材，或直接删除。
+      </view>
+
+      <view wx:if="{{results.length === 0 && !busy}}" class="empty-result">
+        <view class="empty-title">还没有识别结果</view>
+        <view class="empty-desc">可以拍照、从相册选择，或直接补充食材。</view>
+      </view>
+
+      <view wx:elif="{{results.length > 0}}" class="result-list">
+        <view
+          wx:for="{{results}}"
+          wx:key="key"
+          class="result-card {{item.selected ? 'result-selected' : ''}} {{item.unknown ? 'result-unknown' : ''}}"
+        >
+          <button
+            class="result-toggle {{item.selected ? 'toggle-selected' : ''}}"
+            data-key="{{item.key}}"
+            bindtap="onToggleResult"
+          >{{item.selected ? '✓' : item.lowConfidence ? '确认' : '+'}}</button>
+
+          <view class="result-main">
+            <view class="result-line">
+              <text class="result-icon">{{item.icon}}</text>
+              <text class="result-name">{{item.ingredientName}}</text>
+              <text class="confidence">{{item.confidenceText}}</text>
+            </view>
+            <view class="result-meta">
+              <text>AI：{{item.rawName}}</text>
+              <text class="status-text">{{item.statusText}}</text>
+            </view>
+          </view>
+
+          <view class="result-actions">
+            <picker
+              mode="selector"
+              range="{{ingredientPickerNames}}"
+              value="{{item.pickerIndex}}"
+              data-key="{{item.key}}"
+              bindchange="onResultPickerChange"
+            >
+              <view class="mini-action">修改</view>
+            </picker>
+            <button class="mini-action delete-action" data-key="{{item.key}}" bindtap="onDeleteResult">删除</button>
+          </view>
+        </view>
+      </view>
+
+      <picker mode="selector" range="{{ingredientPickerNames}}" bindchange="onAddIngredientChange">
+        <view class="add-ingredient">+ 补充食材</view>
+      </picker>
+    </view>
+  </view>
+
+  <view class="bottom-bar safe-bottom">
+    <button class="bottom-button secondary-bottom" bindtap="onManualSelect">手动选择</button>
+    <button class="bottom-button save-bottom {{!canConfirm ? 'disabled-bottom' : ''}}" bindtap="onConfirmSelection">确认加入</button>
+    <button class="bottom-button recommend-bottom {{!canConfirm ? 'disabled-bottom' : ''}}" bindtap="onSaveAndRecommend">去推荐</button>
+  </view>
+</view>

@@ -1,13 +1,13 @@
 <view class="recipe-list-page">
   <view class="header">
     <view class="page-title">推荐菜谱</view>
-    <view class="page-subtitle">根据你已选择的食材，优先推荐更容易做的菜。</view>
+    <view class="page-subtitle">根据已选食材、本地偏好和 AI 重排生成。</view>
   </view>
 
   <loading-state
     wx:if="{{loading}}"
     title="正在计算推荐"
-    description="匹配食材、时间、难度和评分中"
+    description="匹配食材、过敏项、偏好、时间和难度"
   />
 
   <error-state
@@ -22,7 +22,7 @@
     <empty-state
       wx:if="{{noSelected}}"
       title="还没有选择食材"
-      description="先选几个家里有的食材，我再帮你看看能做什么。"
+      description="先选几种家里有的食材，再生成推荐。"
       action-text="去选择食材"
       bind:actiontap="goToIngredients"
     />
@@ -49,6 +49,84 @@
         </scroll-view>
       </view>
 
+      <view class="filter-card card">
+        <view class="filter-head">
+          <view>
+            <view class="section-title">推荐偏好</view>
+            <view class="filter-count">{{activeFilterCount}} 项筛选</view>
+          </view>
+          <button wx:if="{{activeFilterCount > 0}}" class="link-button" bindtap="onClearFilters">清空</button>
+        </view>
+
+        <view class="filter-group">
+          <view class="filter-label">时间</view>
+          <scroll-view class="filter-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+            <view class="filter-row">
+              <view
+                wx:for="{{timeOptions}}"
+                wx:key="value"
+                class="filter-chip {{item.active ? 'filter-active' : ''}}"
+                data-value="{{item.value}}"
+                bindtap="onTimeFilterTap"
+              >
+                {{item.label}}
+              </view>
+            </view>
+          </scroll-view>
+        </view>
+
+        <view class="filter-group">
+          <view class="filter-label">难度</view>
+          <scroll-view class="filter-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+            <view class="filter-row">
+              <view
+                wx:for="{{difficultyOptions}}"
+                wx:key="value"
+                class="filter-chip {{item.active ? 'filter-active' : ''}}"
+                data-value="{{item.value}}"
+                bindtap="onDifficultyFilterTap"
+              >
+                {{item.label}}
+              </view>
+            </view>
+          </scroll-view>
+        </view>
+
+        <view class="filter-group">
+          <view class="filter-label">过敏</view>
+          <scroll-view class="filter-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+            <view class="filter-row">
+              <view
+                wx:for="{{allergenOptions}}"
+                wx:key="value"
+                class="filter-chip {{item.active ? 'filter-active' : ''}}"
+                data-value="{{item.value}}"
+                bindtap="onAllergenTap"
+              >
+                {{item.label}}
+              </view>
+            </view>
+          </scroll-view>
+        </view>
+
+        <view class="filter-group">
+          <view class="filter-label">不喜欢</view>
+          <scroll-view class="filter-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+            <view class="filter-row">
+              <view
+                wx:for="{{dislikedOptions}}"
+                wx:key="value"
+                class="filter-chip {{item.active ? 'filter-active' : ''}}"
+                data-value="{{item.value}}"
+                bindtap="onDislikedTap"
+              >
+                {{item.label}}
+              </view>
+            </view>
+          </scroll-view>
+        </view>
+      </view>
+
       <view class="sort-card">
         <view
           wx:for="{{sortOptions}}"
@@ -64,29 +142,74 @@
       <empty-state
         wx:if="{{noRecommendation}}"
         title="暂时没有推荐结果"
-        description="可以增加一些常用食材，或者降低时间、难度等筛选要求。"
+        description="可以增加常用食材，或放宽时间、难度、过敏和不喜欢食材筛选。"
         action-text="继续添加食材"
         bind:actiontap="goToIngredients"
       />
 
       <view wx:else class="recipe-list">
-        <recipe-card
+        <view
           wx:for="{{recipes}}"
           wx:key="id"
-          recipe-id="{{item.id}}"
-          name="{{item.name}}"
-          description="{{item.description}}"
-          cover-image="{{item.coverImage}}"
-          match-rate-text="匹配 {{item.matchRate}}%"
-          owned-count-text="已拥有 {{item.ownedCount}}"
-          missing-required-text="缺主料 {{item.missingRequiredCount}}"
-          missing-seasoning-text="缺调味 {{item.missingSeasoningCount}}"
-          time-text="{{item.timeText}}"
-          difficulty-text="{{item.difficultyText}}"
-          score-text="{{item.score}}"
-          reason="{{item.reason}}"
-          bind:taprecipe="onRecipeTap"
-        />
+          class="ai-recipe-card card"
+          data-id="{{item.id}}"
+          bindtap="onRecipeTap"
+        >
+          <view class="card-cover-wrap">
+            <image class="recipe-cover" src="{{item.coverImage}}" mode="aspectFill"></image>
+            <view class="match-badge">{{item.matchRateText}}</view>
+            <view class="source-badge {{item.sourceClass}}">{{item.sourceText}}</view>
+          </view>
+
+          <view class="recipe-content">
+            <view class="recipe-topline">
+              <view class="recipe-name">{{item.name}}</view>
+            </view>
+            <view wx:if="{{item.description}}" class="recipe-desc">{{item.description}}</view>
+
+            <view class="recipe-meta">
+              <text>{{item.timeText}}</text>
+              <text class="dot"></text>
+              <text>{{item.difficultyText}}</text>
+            </view>
+
+            <view class="detail-list">
+              <view class="detail-row">
+                <text class="detail-label">已有食材</text>
+                <text class="detail-value">{{item.ownedIngredientsText}}</text>
+              </view>
+              <view class="detail-row">
+                <text class="detail-label">缺少主要食材</text>
+                <text class="detail-value">{{item.missingRequiredText}}</text>
+              </view>
+              <view class="detail-row">
+                <text class="detail-label">缺少调味料</text>
+                <text class="detail-value">{{item.missingSeasoningText}}</text>
+              </view>
+              <view class="detail-row">
+                <text class="detail-label">推荐来源</text>
+                <text class="detail-value">{{item.sourceText}}</text>
+              </view>
+            </view>
+
+            <view class="suggestion-block">
+              <view class="block-title">替代建议</view>
+              <view
+                wx:for="{{item.alternativeSuggestions}}"
+                wx:for-item="suggestion"
+                wx:key="*this"
+                class="suggestion-text"
+              >
+                {{suggestion}}
+              </view>
+            </view>
+
+            <view class="reason-block">
+              <view class="block-title">AI 推荐理由</view>
+              <view class="reason-text">{{item.aiReason}}</view>
+            </view>
+          </view>
+        </view>
       </view>
     </block>
   </block>

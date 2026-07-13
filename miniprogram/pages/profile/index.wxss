@@ -18,7 +18,7 @@
   flex: 0 0 auto;
   width: 112rpx;
   height: 112rpx;
-  border-radius: 36rpx;
+  border-radius: 28rpx;
   background: linear-gradient(135deg, #ff8b3c 0%, #f45b21 100%);
   color: #ffffff;
   font-size: 48rpx;
@@ -40,11 +40,17 @@
   font-weight: 900;
 }
 
-.slogan {
-  margin-top: 10rpx;
+.slogan,
+.sync-text {
+  margin-top: 8rpx;
   color: var(--color-text-secondary);
   font-size: 25rpx;
   line-height: 1.5;
+}
+
+.sync-text {
+  color: #f47b20;
+  font-weight: 700;
 }
 
 .stats-grid {
@@ -72,9 +78,183 @@
   font-size: 22rpx;
 }
 
+.preference-card,
 .menu-card {
   margin-top: 24rpx;
   overflow: hidden;
+}
+
+.preference-card {
+  padding: 30rpx;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 36rpx;
+  margin-bottom: 20rpx;
+}
+
+.section-head.compact {
+  margin-top: 0;
+}
+
+.section-title {
+  color: var(--color-text);
+  font-size: 32rpx;
+  font-weight: 900;
+}
+
+.section-extra {
+  margin-top: 6rpx;
+  color: var(--color-text-secondary);
+  font-size: 23rpx;
+}
+
+.save-button {
+  min-width: 136rpx;
+  height: 68rpx;
+  margin: 0;
+  border-radius: 8rpx;
+  background: #f47b20;
+  color: #ffffff;
+  font-size: 26rpx;
+  font-weight: 800;
+  line-height: 68rpx;
+}
+
+.save-button::after,
+.stepper-button::after {
+  border: none;
+}
+
+.form-group {
+  margin-top: 30rpx;
+}
+
+.form-label {
+  margin-bottom: 16rpx;
+  color: var(--color-text);
+  font-size: 27rpx;
+  font-weight: 900;
+}
+
+.danger-label {
+  color: #d43d2f;
+}
+
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.chip {
+  box-sizing: border-box;
+  min-height: 58rpx;
+  padding: 14rpx 22rpx;
+  border: 2rpx solid #f0dfcd;
+  border-radius: 8rpx;
+  background: #fffaf2;
+  color: var(--color-text-secondary);
+  font-size: 24rpx;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.chip-active {
+  border-color: #f47b20;
+  background: #fff1df;
+  color: #c95d12;
+}
+
+.danger-chip {
+  border-color: #f2d4cf;
+  background: #fff7f5;
+}
+
+.danger-active {
+  border-color: #d43d2f;
+  background: #ffe9e5;
+  color: #b82f23;
+}
+
+.text-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 78rpx;
+  padding: 0 22rpx;
+  border: 2rpx solid #f0dfcd;
+  border-radius: 8rpx;
+  background: #fffaf2;
+  color: var(--color-text);
+  font-size: 26rpx;
+}
+
+.setting-list {
+  margin-top: 30rpx;
+  border: 2rpx solid #f4e6d5;
+  border-radius: 8rpx;
+  overflow: hidden;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 100rpx;
+  padding: 0 22rpx;
+  background: #fffdf8;
+}
+
+.setting-label {
+  color: var(--color-text);
+  font-size: 27rpx;
+  font-weight: 900;
+}
+
+.setting-hint {
+  margin-top: 6rpx;
+  color: var(--color-text-secondary);
+  font-size: 22rpx;
+}
+
+.picker-value {
+  color: #f47b20;
+  font-size: 26rpx;
+  font-weight: 800;
+}
+
+.divider {
+  height: 2rpx;
+  background: #f4e6d5;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.stepper-button {
+  width: 56rpx;
+  height: 56rpx;
+  margin: 0;
+  border-radius: 8rpx;
+  background: #fff1df;
+  color: #f47b20;
+  font-size: 30rpx;
+  font-weight: 900;
+  line-height: 56rpx;
+}
+
+.stepper-value {
+  min-width: 76rpx;
+  color: var(--color-text);
+  font-size: 26rpx;
+  font-weight: 800;
+  text-align: center;
 }
 
 .menu-row {
@@ -109,60 +289,8 @@
   font-size: 23rpx;
 }
 
-.section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 36rpx;
-  margin-bottom: 20rpx;
-}
-
-.section-title {
-  color: var(--color-text);
-  font-size: 32rpx;
-  font-weight: 900;
-}
-
-.section-extra {
-  color: var(--color-text-secondary);
-  font-size: 23rpx;
-}
-
 .history-list {
   display: flex;
   flex-direction: column;
   gap: 22rpx;
-}
-
-.state-card {
-  padding: 56rpx 36rpx;
-  text-align: center;
-}
-
-.state-title {
-  color: var(--color-text);
-  font-size: 32rpx;
-  font-weight: 800;
-}
-
-.state-desc {
-  margin-top: 12rpx;
-  color: var(--color-text-secondary);
-  font-size: 25rpx;
-  line-height: 1.6;
-}
-
-.state-button {
-  width: 230rpx;
-  height: 74rpx;
-  margin-top: 28rpx;
-  border-radius: var(--radius-pill);
-  background: #f47b20;
-  color: #ffffff;
-  font-size: 26rpx;
-  line-height: 74rpx;
-}
-
-.state-button::after {
-  border: none;
 }

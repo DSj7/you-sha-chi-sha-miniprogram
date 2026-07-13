@@ -1,6 +1,7 @@
 {
   "compileType": "miniprogram",
   "miniprogramRoot": "miniprogram/",
+  "cloudfunctionRoot": "cloudfunctions/",
   "appid": "wxefea5e2d960629d7",
   "projectname": "you-sha-chi-sha",
   "setting": {

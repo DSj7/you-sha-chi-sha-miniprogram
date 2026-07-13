@@ -3,7 +3,7 @@ import { STORAGE_KEYS } from './constants'
 import { getStorageValue, setStorageValue } from './storage'
 
 export const DEFAULT_AI_MODE: AiMode = 'cloud'
-export const AI_RECOMMEND_FUNCTION_NAME = 'aiRecommend'
+export const AI_GATEWAY_FUNCTION_NAME = 'aiGateway'
 
 export function getAiMode(): AiMode {
   const value = getStorageValue<string>(STORAGE_KEYS.aiMode, DEFAULT_AI_MODE)

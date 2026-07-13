@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "AI 做菜助手",
+  "usingComponents": {
+    "error-state": "/components/error-state/index"
+  }
+}

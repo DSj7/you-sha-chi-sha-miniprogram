@@ -11,6 +11,7 @@ export interface RecipeRecommendation {
   missingSeasoningIds: string[]
   reason: string
   source: RecommendationSource
+  alternativeSuggestions?: string[]
   aiReason?: string
   provider?: string
 }

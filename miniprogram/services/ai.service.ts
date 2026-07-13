@@ -1,14 +1,17 @@
 import type {
+  AiChatRequest,
+  AiChatResponse,
   AiMode,
   AiRecommendation,
   AiRecommendationCandidate,
   AiRecommendationRequest,
   AiRecommendationServiceInput,
-  ApiResponse
+  ApiResponse,
+  RecognizedIngredient
 } from '../models/ai'
 import type { RecipeRecommendation } from '../models/recommendation'
 import {
-  AI_RECOMMEND_FUNCTION_NAME,
+  AI_GATEWAY_FUNCTION_NAME,
   getAiMode,
   hasCloudAiRuntime
 } from '../utils/ai-config'
@@ -21,7 +24,133 @@ function clampConfidence(value: number): number {
   return Math.max(0, Math.min(1, value))
 }
 
+const DEFAULT_RECOGNIZE_TIMEOUT_MS = 30000
+const DEFAULT_CHAT_TIMEOUT_MS = 45000
+const DEFAULT_RECOMMEND_TIMEOUT_MS = 30000
+
+interface RecognizeIngredientsInput {
+  imageFileId?: string
+  text?: string
+  timeoutMs?: number
+}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  const timeout = new Promise<T>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error('AI_TIMEOUT'))
+    }, timeoutMs)
+  })
+
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) {
+      clearTimeout(timer)
+    }
+  })
+}
+
+function normalizeRecognizedIngredients(value: unknown): ApiResponse<RecognizedIngredient[]> {
+  const payload = value as {
+    ok?: boolean
+    data?: unknown
+    ingredients?: unknown
+    error?: string
+    message?: string
+    requestId?: string
+  }
+
+  if (payload && payload.ok === false) {
+    return {
+      ok: false,
+      error: payload.error || 'AI_CLOUD_ERROR',
+      message: payload.message,
+      requestId: payload.requestId
+    }
+  }
+
+  const rawItems = payload?.data && Array.isArray((payload.data as { ingredients?: unknown }).ingredients)
+    ? (payload.data as { ingredients: unknown[] }).ingredients
+    : Array.isArray(payload?.ingredients)
+      ? payload.ingredients
+      : Array.isArray(value)
+        ? value
+        : []
+
+  const data = rawItems
+    .map((item) => {
+      const raw = item as Partial<RecognizedIngredient>
+      return {
+        name: typeof raw.name === 'string' ? raw.name.trim() : '',
+        ingredientId: typeof raw.ingredientId === 'string' ? raw.ingredientId : undefined,
+        confidence: clampConfidence(typeof raw.confidence === 'number' ? raw.confidence : 0),
+        aliases: Array.isArray(raw.aliases)
+          ? raw.aliases.filter((alias): alias is string => typeof alias === 'string' && alias.trim().length > 0)
+          : []
+      }
+    })
+    .filter((item) => item.name)
+
+  return {
+    ok: true,
+    data,
+    message: payload?.message,
+    requestId: payload?.requestId
+  }
+}
+
+function normalizeChatResponse(value: unknown): ApiResponse<AiChatResponse> {
+  const payload = value as {
+    ok?: boolean
+    data?: unknown
+    reply?: unknown
+    error?: string
+    message?: string
+    requestId?: string
+  }
+
+  if (payload && payload.ok === false) {
+    return {
+      ok: false,
+      error: payload.error || 'AI_CLOUD_ERROR',
+      message: payload.message,
+      requestId: payload.requestId
+    }
+  }
+
+  const reply = payload?.data && typeof (payload.data as { reply?: unknown }).reply === 'string'
+    ? (payload.data as { reply: string }).reply
+    : typeof payload?.reply === 'string'
+      ? payload.reply
+      : ''
+
+  if (!reply.trim()) {
+    return {
+      ok: false,
+      error: 'AI_EMPTY_RESPONSE',
+      message: 'AI response has no valid reply',
+      requestId: payload?.requestId
+    }
+  }
+
+  return {
+    ok: true,
+    data: {
+      reply: reply.trim(),
+      source: 'cloud'
+    },
+    message: payload?.message,
+    requestId: payload?.requestId
+  }
+}
+
 function toCandidate(item: RecipeRecommendation): AiRecommendationCandidate {
+  const ingredientNameMap = new Map(
+    item.recipe.ingredients.map((ingredient) => [ingredient.ingredientId, ingredient.name])
+  )
+
+  const namesFromIds = (ids: string[]): string[] => ids.map((id) => ingredientNameMap.get(id) || id)
+
   return {
     recipeId: item.recipe.id,
     name: item.recipe.name,
@@ -32,8 +161,11 @@ function toCandidate(item: RecipeRecommendation): AiRecommendationCandidate {
     matchScore: item.matchScore,
     matchRate: item.matchRate,
     matchedIngredientIds: item.matchedIngredientIds,
+    matchedIngredientNames: namesFromIds(item.matchedIngredientIds),
     missingRequiredIngredientIds: item.missingRequiredIngredientIds,
-    missingSeasoningIds: item.missingSeasoningIds
+    missingRequiredIngredientNames: namesFromIds(item.missingRequiredIngredientIds),
+    missingSeasoningIds: item.missingSeasoningIds,
+    missingSeasoningNames: namesFromIds(item.missingSeasoningIds)
   }
 }
 
@@ -43,14 +175,48 @@ export function toAiRecommendationCandidates(items: RecipeRecommendation[]): AiR
 
 function buildMockReason(candidate: AiRecommendationCandidate, selectedCount: number): string {
   if (selectedCount === 0) {
-    return `${candidate.name} is a steady popular pick when you want ideas first.`
+    return `${candidate.name}热度和口碑都比较稳，适合先作为今天的备选。`
   }
 
   if (candidate.missingRequiredIngredientIds.length === 0) {
-    return `${candidate.name} matches your main ingredients well and can go straight onto today's menu.`
+    return `${candidate.name}的主要食材已经齐了，时间和难度也适合直接安排。`
   }
 
-  return `${candidate.name} already matches ${candidate.matchedIngredientIds.length} ingredients; add ${candidate.missingRequiredIngredientIds.length} more main ingredient(s) to make it easier.`
+  return `${candidate.name}已命中 ${candidate.matchedIngredientIds.length} 种食材，补齐缺少主料后会更顺手。`
+}
+
+function joinNames(names: string[]): string {
+  return names.length > 0 ? names.join('、') : ''
+}
+
+function buildAlternativeSuggestions(
+  missingRequiredIngredientNames: string[],
+  missingSeasoningNames: string[]
+): string[] {
+  const suggestions: string[] = []
+
+  if (missingRequiredIngredientNames.length > 0) {
+    suggestions.push(`缺少${joinNames(missingRequiredIngredientNames)}时，优先选同类口感或同类蛋白食材替代。`)
+  }
+
+  if (missingSeasoningNames.length > 0) {
+    suggestions.push(`缺少${joinNames(missingSeasoningNames)}时，可先用盐、生抽、食用油等基础调味调整。`)
+  }
+
+  if (suggestions.length === 0) {
+    suggestions.push('主要食材基本齐，可以按原菜谱做，按口味微调调味料。')
+  }
+
+  return suggestions
+}
+
+function buildLocalAlternativeSuggestions(item: RecipeRecommendation): string[] {
+  const candidate = toCandidate(item)
+
+  return buildAlternativeSuggestions(
+    candidate.missingRequiredIngredientNames,
+    candidate.missingSeasoningNames
+  )
 }
 
 function getMockRecommendations(input: AiRecommendationServiceInput): ApiResponse<AiRecommendation[]> {
@@ -72,6 +238,10 @@ function getMockRecommendations(input: AiRecommendationServiceInput): ApiRespons
       recipeId: candidate.recipeId,
       rank: index + 1,
       reason: buildMockReason(candidate, input.selectedIngredientIds.length),
+      alternativeSuggestions: buildAlternativeSuggestions(
+        candidate.missingRequiredIngredientNames,
+        candidate.missingSeasoningNames
+      ),
       confidence: clampConfidence((candidate.matchScore || candidate.matchRate || 60) / 100),
       tags: candidate.tags.slice(0, 3)
     }))
@@ -104,6 +274,8 @@ function normalizeCloudData(value: unknown): ApiResponse<AiRecommendation[]> {
 
   const rawItems = Array.isArray(payload?.data)
     ? payload.data
+    : payload?.data && Array.isArray((payload.data as { recommendations?: unknown }).recommendations)
+      ? (payload.data as { recommendations: unknown[] }).recommendations
     : Array.isArray(payload?.recommendations)
       ? payload.recommendations
       : Array.isArray(value)
@@ -117,6 +289,9 @@ function normalizeCloudData(value: unknown): ApiResponse<AiRecommendation[]> {
         recipeId: typeof raw.recipeId === 'string' ? raw.recipeId : '',
         rank: typeof raw.rank === 'number' ? raw.rank : index + 1,
         reason: typeof raw.reason === 'string' ? raw.reason : '',
+        alternativeSuggestions: Array.isArray(raw.alternativeSuggestions)
+          ? raw.alternativeSuggestions.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+          : [],
         confidence: clampConfidence(typeof raw.confidence === 'number' ? raw.confidence : 0.7),
         tags: Array.isArray(raw.tags) ? raw.tags.filter((tag): tag is string => typeof tag === 'string') : undefined
       }
@@ -143,7 +318,7 @@ async function getCloudRecommendations(input: AiRecommendationServiceInput): Pro
   if (!hasCloudAiRuntime()) {
     return {
       ok: false,
-      error: 'AI_CLOUD_UNAVAILABLE',
+      error: 'AI_UNAVAILABLE',
       message: 'wx.cloud.callFunction is not available'
     }
   }
@@ -171,17 +346,144 @@ async function getCloudRecommendations(input: AiRecommendationServiceInput): Pro
       }
     }).cloud
 
-    const response = await cloud.callFunction({
-      name: AI_RECOMMEND_FUNCTION_NAME,
-      data: request as unknown as Record<string, unknown>
-    })
+    const response = await withTimeout(
+      cloud.callFunction({
+        name: AI_GATEWAY_FUNCTION_NAME,
+        data: {
+          ...request,
+          action: 'recommendRecipes'
+        } as unknown as Record<string, unknown>
+      }),
+      input.timeoutMs || DEFAULT_RECOMMEND_TIMEOUT_MS
+    )
 
     return normalizeCloudData(response.result)
-  } catch (_error) {
+  } catch (error) {
+    const code = error instanceof Error && error.message === 'AI_TIMEOUT'
+      ? 'AI_TIMEOUT'
+      : 'AI_UNAVAILABLE'
+
     return {
       ok: false,
-      error: 'AI_CLOUD_REQUEST_FAILED',
-      message: 'AI cloud function request failed'
+      error: code,
+      message: code === 'AI_TIMEOUT'
+        ? 'AI cloud function request timed out'
+        : 'AI cloud function request failed'
+    }
+  }
+}
+
+export async function recognizeIngredients(
+  input: RecognizeIngredientsInput
+): Promise<ApiResponse<RecognizedIngredient[]>> {
+  if (!input.imageFileId && !input.text) {
+    return {
+      ok: false,
+      error: 'INVALID_INPUT',
+      message: 'imageFileId or text is required'
+    }
+  }
+
+  if (!hasCloudAiRuntime()) {
+    return {
+      ok: false,
+      error: 'AI_UNAVAILABLE',
+      message: 'wx.cloud.callFunction is not available'
+    }
+  }
+
+  try {
+    const cloud = (wx as unknown as {
+      cloud: {
+        callFunction: (options: {
+          name: string
+          data?: Record<string, unknown>
+        }) => Promise<{ result?: unknown }>
+      }
+    }).cloud
+
+    const response = await withTimeout(
+      cloud.callFunction({
+        name: AI_GATEWAY_FUNCTION_NAME,
+        data: {
+          action: 'recognizeIngredients',
+          imageFileId: input.imageFileId,
+          text: input.text
+        } as unknown as Record<string, unknown>
+      }),
+      input.timeoutMs || DEFAULT_RECOGNIZE_TIMEOUT_MS
+    )
+
+    return normalizeRecognizedIngredients(response.result)
+  } catch (error) {
+    const code = error instanceof Error && error.message === 'AI_TIMEOUT'
+      ? 'AI_TIMEOUT'
+      : 'AI_UNAVAILABLE'
+
+    return {
+      ok: false,
+      error: code,
+      message: code === 'AI_TIMEOUT'
+        ? 'AI cloud function request timed out'
+        : 'AI cloud function request failed'
+    }
+  }
+}
+
+export async function chatWithCookingAssistant(
+  input: Omit<AiChatRequest, 'mode'> & { mode?: AiMode; timeoutMs?: number }
+): Promise<ApiResponse<AiChatResponse>> {
+  const mode: AiMode = input.mode || getAiMode()
+
+  if (mode === 'mock') {
+    return {
+      ok: false,
+      error: 'AI_UNAVAILABLE',
+      message: 'AI chat mock mode is not configured'
+    }
+  }
+
+  if (!hasCloudAiRuntime()) {
+    return {
+      ok: false,
+      error: 'AI_UNAVAILABLE',
+      message: 'wx.cloud.callFunction is not available'
+    }
+  }
+
+  try {
+    const cloud = (wx as unknown as {
+      cloud: {
+        callFunction: (options: {
+          name: string
+          data?: Record<string, unknown>
+        }) => Promise<{ result?: unknown }>
+      }
+    }).cloud
+
+    const response = await withTimeout(
+      cloud.callFunction({
+        name: AI_GATEWAY_FUNCTION_NAME,
+        data: {
+          action: 'chat',
+          messages: input.messages
+        } as unknown as Record<string, unknown>
+      }),
+      input.timeoutMs || DEFAULT_CHAT_TIMEOUT_MS
+    )
+
+    return normalizeChatResponse(response.result)
+  } catch (error) {
+    const code = error instanceof Error && error.message === 'AI_TIMEOUT'
+      ? 'AI_TIMEOUT'
+      : 'AI_UNAVAILABLE'
+
+    return {
+      ok: false,
+      error: code,
+      message: code === 'AI_TIMEOUT'
+        ? 'AI cloud function request timed out'
+        : 'AI cloud function request failed'
     }
   }
 }
@@ -196,10 +498,7 @@ export async function getAiRecommendations(
   }
 
   const cloudResponse = await getCloudRecommendations(input)
-  return cloudResponse.ok ? cloudResponse : getMockRecommendations({
-    ...input,
-    mode: 'mock'
-  })
+  return cloudResponse
 }
 
 export function mergeAiRecommendations(
@@ -209,6 +508,7 @@ export function mergeAiRecommendations(
   if (!aiResponse.ok) {
     return localItems.map((item) => ({
       ...item,
+      alternativeSuggestions: item.alternativeSuggestions || buildLocalAlternativeSuggestions(item),
       source: 'fallback'
     }))
   }
@@ -216,9 +516,7 @@ export function mergeAiRecommendations(
   const localMap = new Map(localItems.map((item) => [item.recipe.id, item]))
   const usedIds = new Set<string>()
   const merged: RecipeRecommendation[] = []
-  const source = aiResponse.message === 'mock ai recommendations'
-    ? 'mock-ai'
-    : hasCloudAiRuntime() && getAiMode() === 'cloud' ? 'ai' : 'mock-ai'
+  const source = aiResponse.message === 'mock ai recommendations' ? 'mock-ai' : 'ai'
 
   for (const aiItem of [...aiResponse.data].sort((a, b) => a.rank - b.rank)) {
     const localItem = localMap.get(aiItem.recipeId)
@@ -231,6 +529,9 @@ export function mergeAiRecommendations(
       ...localItem,
       reason: aiItem.reason || localItem.reason,
       aiReason: aiItem.reason || undefined,
+      alternativeSuggestions: aiItem.alternativeSuggestions.length > 0
+        ? aiItem.alternativeSuggestions
+        : buildLocalAlternativeSuggestions(localItem),
       provider: source === 'ai' ? 'cloud' : 'mock',
       source
     })
@@ -238,7 +539,10 @@ export function mergeAiRecommendations(
 
   for (const item of localItems) {
     if (!usedIds.has(item.recipe.id)) {
-      merged.push(item)
+      merged.push({
+        ...item,
+        alternativeSuggestions: item.alternativeSuggestions || buildLocalAlternativeSuggestions(item)
+      })
     }
   }
 

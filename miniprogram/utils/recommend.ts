@@ -10,6 +10,11 @@ export interface RecommendInput {
   dislikedIngredients?: string[]
   allergenTags?: string[]
   availableTools?: string[]
+  tasteTags?: string[]
+  dietTypes?: string[]
+  commonIngredientIds?: string[]
+  familySize?: number
+  recentRecipeIds?: string[]
 }
 
 export type RecommendationScoreOptions = Omit<RecommendInput, 'ingredientIds'>
@@ -25,6 +30,11 @@ interface NormalizedRecommendInput {
   dislikedIngredientNameSet: Set<string>
   allergenTagSet: Set<string>
   availableToolSet?: Set<string>
+  tasteTagSet: Set<string>
+  dietTypeSet: Set<string>
+  commonIngredientSet: Set<string>
+  familySize?: number
+  recentRecipeSet: Set<string>
 }
 
 const DIFFICULTY_SCORE: Record<RecipeDifficulty, number> = {
@@ -87,7 +97,12 @@ function normalizeInput(input: RecommendInput): NormalizedRecommendInput {
     allergenTagSet: new Set((input.allergenTags || []).map(normalizeText).filter(Boolean)),
     availableToolSet: availableTools && availableTools.length > 0
       ? new Set(availableTools)
-      : undefined
+      : undefined,
+    tasteTagSet: new Set((input.tasteTags || []).map(normalizeText).filter(Boolean)),
+    dietTypeSet: new Set((input.dietTypes || []).map(normalizeText).filter(Boolean)),
+    commonIngredientSet: new Set(normalizeIds(input.commonIngredientIds || [])),
+    familySize: input.familySize,
+    recentRecipeSet: new Set(input.recentRecipeIds || [])
   }
 }
 
@@ -143,7 +158,43 @@ function hasRequiredTools(recipe: Recipe, availableToolSet?: Set<string>): boole
   return recipe.requiredTools.every((tool) => availableToolSet.has(normalizeText(tool)))
 }
 
+function matchesDietType(recipe: Recipe, dietType: string): boolean {
+  const recipeText = [
+    recipe.category,
+    recipe.name,
+    recipe.description,
+    ...recipe.tags
+  ].join(' ').toLowerCase()
+  const ingredientIds = recipeIngredientIds(recipe)
+
+  if (dietType === 'vegetarian' || dietType === '素食') {
+    return recipe.category === 'vegetarian'
+      || !ingredientIds.some((id) => /^ing_(pork|beef|lamb|chicken|duck|fish|shrimp|clam|scallop|squid|cod|salmon)/.test(id))
+  }
+
+  if (dietType === 'light' || dietType === '清淡') {
+    return recipe.category === 'light' || recipeText.includes('清淡') || recipeText.includes('少油')
+  }
+
+  if (dietType === 'high_protein' || dietType === '高蛋白') {
+    return recipeText.includes('蛋白') || ingredientIds.some((id) => /egg|beef|chicken|fish|shrimp|tofu|salmon|cod/.test(id))
+  }
+
+  return true
+}
+
 function isRecipeEligible(recipe: Recipe, input: NormalizedRecommendInput): boolean {
+  if (input.allergenTagSet.size > 0 && hasIntersection(recipe.allergenTags, input.allergenTagSet)) {
+    return false
+  }
+
+  if (
+    includesAnyIngredient(recipe, input.dislikedIngredientSet)
+    || includesAnyIngredientName(recipe, input.dislikedIngredientNameSet)
+  ) {
+    return false
+  }
+
   if (input.maxTimeMinutes && recipe.timeMinutes > input.maxTimeMinutes) {
     return false
   }
@@ -155,14 +206,7 @@ function isRecipeEligible(recipe: Recipe, input: NormalizedRecommendInput): bool
     return false
   }
 
-  if (input.allergenTagSet.size > 0 && hasIntersection(recipe.allergenTags, input.allergenTagSet)) {
-    return false
-  }
-
-  if (
-    includesAnyIngredient(recipe, input.dislikedIngredientSet)
-    || includesAnyIngredientName(recipe, input.dislikedIngredientNameSet)
-  ) {
+  if (input.dietTypeSet.size > 0 && !Array.from(input.dietTypeSet).every((dietType) => matchesDietType(recipe, dietType))) {
     return false
   }
 
@@ -200,6 +244,45 @@ function hotScore(recipe: Recipe): number {
   )
 }
 
+function textMatchesAny(recipe: Recipe, values: Set<string>): number {
+  if (values.size === 0) {
+    return 0
+  }
+
+  const recipeText = [
+    recipe.name,
+    recipe.description,
+    recipe.category,
+    ...recipe.tags,
+    ...recipe.ingredients.map((ingredient) => ingredient.name)
+  ].join(' ').toLowerCase()
+
+  return Array.from(values).filter((value) => recipeText.includes(value)).length
+}
+
+function preferenceScore(recipe: Recipe, options: RecommendationScoreOptions): number {
+  let score = 0
+  const tasteSet = new Set((options.tasteTags || []).map(normalizeText).filter(Boolean))
+  const dietSet = new Set((options.dietTypes || []).map(normalizeText).filter(Boolean))
+  const commonIngredientSet = new Set(normalizeIds(options.commonIngredientIds || []))
+
+  score += Math.min(textMatchesAny(recipe, tasteSet), 3) * 4
+  score += Math.min(textMatchesAny(recipe, dietSet), 2) * 3
+  score += recipeIngredientIds(recipe).filter((id) => commonIngredientSet.has(id)).length * 2
+
+  if (options.familySize && options.familySize > 0) {
+    const servingGap = Math.abs(recipe.servings - options.familySize)
+    score += Math.max(0, 4 - servingGap)
+  }
+
+  if ((options.recentRecipeIds || []).includes(recipe.id)) {
+    const index = (options.recentRecipeIds || []).indexOf(recipe.id)
+    score -= Math.max(4, 12 - index * 2)
+  }
+
+  return score
+}
+
 function calculateMatchRate(params: {
   mainMatchedCount: number
   mainCount: number
@@ -232,6 +315,7 @@ function calculateMatchScore(params: {
   missingMainCount: number
   maxTimeMinutes?: number
   maxDifficulty?: RecipeDifficulty
+  preferenceBonus?: number
 }): number {
   if (params.selectedMainCount === 0) {
     return hotScore(params.recipe)
@@ -256,6 +340,7 @@ function calculateMatchScore(params: {
     + timeScore
     + difficultyScore
     + recipeScore
+    + (params.preferenceBonus || 0)
   )
 }
 
@@ -324,7 +409,8 @@ export function calculateRecommendation(
     usedUserMainCount: usedUserMainIds.length,
     missingMainCount: missingRequiredIngredientIds.length,
     maxTimeMinutes: options.maxTimeMinutes,
-    maxDifficulty: options.maxDifficulty
+    maxDifficulty: options.maxDifficulty,
+    preferenceBonus: preferenceScore(recipe, options)
   })
 
   return {
@@ -411,7 +497,12 @@ export function recommendRecipes(recipes: Recipe[], input: RecommendInput): Reci
       allergenTags: Array.from(normalizedInput.allergenTagSet),
       availableTools: normalizedInput.availableToolSet
         ? Array.from(normalizedInput.availableToolSet)
-        : undefined
+        : undefined,
+      tasteTags: Array.from(normalizedInput.tasteTagSet),
+      dietTypes: Array.from(normalizedInput.dietTypeSet),
+      commonIngredientIds: Array.from(normalizedInput.commonIngredientSet),
+      familySize: normalizedInput.familySize,
+      recentRecipeIds: Array.from(normalizedInput.recentRecipeSet)
     }))
 
   if (normalizedInput.mainIngredientIds.length === 0 && normalizedInput.ingredientIds.length > 0) {
@@ -421,6 +512,11 @@ export function recommendRecipes(recipes: Recipe[], input: RecommendInput): Reci
   if (normalizedInput.mainIngredientIds.length === 0) {
     return [...recommendations].sort((a, b) => {
       const hotGap = hotScore(b.recipe) - hotScore(a.recipe)
+      const preferenceGap = preferenceScore(b.recipe, input) - preferenceScore(a.recipe, input)
+      if (preferenceGap !== 0) {
+        return preferenceGap
+      }
+
       if (hotGap !== 0) {
         return hotGap
       }

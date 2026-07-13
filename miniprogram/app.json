@@ -2,6 +2,9 @@
   "pages": [
     "pages/index/index",
     "pages/ingredients/index",
+    "pages/fridge-scan/index",
+    "pages/generated-recipe/index",
+    "pages/ai-chat/index",
     "pages/recipe-list/index",
     "pages/recipe-detail/index",
     "pages/ranking/index",

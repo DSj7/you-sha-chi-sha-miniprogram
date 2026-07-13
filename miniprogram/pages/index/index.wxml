@@ -80,6 +80,8 @@
 
       <view class="feature-grid">
         <feature-card class="feature-item" action="ingredients" title="选择食材" visual="食" variant="primary" compact="{{true}}" bind:featuretap="onFeatureTap" />
+        <feature-card class="feature-item" action="fridge-scan" title="拍照识别" visual="拍" variant="warm" compact="{{true}}" bind:featuretap="onFeatureTap" />
+        <feature-card class="feature-item" action="generated-recipe" title="AI 生成菜谱" visual="AI" variant="primary" compact="{{true}}" bind:featuretap="onFeatureTap" />
         <feature-card class="feature-item" action="recipe-list" title="今日推荐" visual="荐" variant="warm" compact="{{true}}" bind:featuretap="onFeatureTap" />
         <feature-card class="feature-item" action="ranking" title="热门榜单" visual="榜" variant="green" compact="{{true}}" bind:featuretap="onFeatureTap" />
         <feature-card class="feature-item" action="favorites" title="我的收藏" visual="藏" variant="blue" compact="{{true}}" bind:featuretap="onFeatureTap" />

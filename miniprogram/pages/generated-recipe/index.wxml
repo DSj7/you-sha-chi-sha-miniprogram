@@ -1,0 +1,251 @@
+<view class="generated-page">
+  <view class="top-nav">
+    <view style="height: {{statusBarHeight}}px;"></view>
+    <view class="nav-row">
+      <view class="back-button" bindtap="goBack">‹</view>
+      <view class="nav-title">AI 生成菜谱</view>
+      <view class="nav-spacer"></view>
+    </view>
+  </view>
+
+  <view class="page-body">
+    <view wx:if="{{state === 'form'}}">
+      <view class="hero-card card">
+        <view class="ai-mark">AI 生成</view>
+        <view class="hero-title">把家里的食材，变成今晚的菜</view>
+        <view class="hero-desc">告诉我口味、忌口和厨具，生成结果会经过安全与完整性校验。</view>
+      </view>
+
+      <view class="form-card card">
+        <view class="section-head">
+          <view>
+            <view class="section-title">已有食材</view>
+            <view class="section-desc">关键食材只会从这里选择</view>
+          </view>
+          <view class="section-link" bindtap="goToIngredients">选择食材 ›</view>
+        </view>
+        <scroll-view wx:if="{{selectedCount > 0}}" class="chip-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+          <view class="chip-row">
+            <ingredient-chip
+              wx:for="{{selectedIngredients}}"
+              wx:key="id"
+              ingredient-id="{{item.id}}"
+              name="{{item.name}}"
+              icon="{{item.icon}}"
+              selected="{{true}}"
+              removable="{{true}}"
+              bind:chiptap="onIngredientRemove"
+            />
+          </view>
+        </scroll-view>
+        <view wx:else class="empty-inline" bindtap="goToIngredients">还没有食材，点这里去选择</view>
+      </view>
+
+      <view class="form-card card">
+        <view class="section-title">喜欢的口味</view>
+        <view class="option-grid">
+          <view
+            wx:for="{{tasteOptions}}"
+            wx:key="id"
+            class="option-chip {{item.selected ? 'option-selected' : ''}}"
+            data-id="{{item.id}}"
+            bindtap="onTasteTap"
+          >{{item.label}}</view>
+        </view>
+      </view>
+
+      <view class="form-card card">
+        <view class="section-title">不喜欢的食材</view>
+        <view class="section-desc">多个食材可用逗号分隔</view>
+        <input
+          class="text-input"
+          value="{{dislikedText}}"
+          maxlength="240"
+          placeholder="例如：香菜、芹菜"
+          bindinput="onDislikedInput"
+        />
+      </view>
+
+      <view class="form-card card">
+        <view class="section-title">过敏信息</view>
+        <view class="section-desc warning-desc">生成后还会根据食材库再次核验过敏原</view>
+        <view class="option-grid">
+          <view
+            wx:for="{{allergenOptions}}"
+            wx:key="id"
+            class="option-chip danger-option {{item.selected ? 'danger-selected' : ''}}"
+            data-id="{{item.id}}"
+            bindtap="onAllergenTap"
+          >{{item.label}}</view>
+        </view>
+      </view>
+
+      <view class="form-card card compact-card">
+        <view class="setting-row">
+          <view>
+            <view class="setting-label">最大烹饪时间</view>
+            <view class="setting-hint">包含准备和加热时间</view>
+          </view>
+          <picker
+            mode="selector"
+            range="{{timeLabels}}"
+            value="{{selectedTimeIndex}}"
+            bindchange="onTimeChange"
+          >
+            <view class="picker-value">{{timeLabels[selectedTimeIndex]}} ›</view>
+          </picker>
+        </view>
+        <view class="divider"></view>
+        <view class="setting-row">
+          <view>
+            <view class="setting-label">最大难度</view>
+            <view class="setting-hint">不会生成超过此难度的菜谱</view>
+          </view>
+          <picker
+            mode="selector"
+            range="{{difficultyLabels}}"
+            value="{{selectedDifficultyIndex}}"
+            bindchange="onDifficultyChange"
+          >
+            <view class="picker-value">{{difficultyLabels[selectedDifficultyIndex]}} ›</view>
+          </picker>
+        </view>
+        <view class="divider"></view>
+        <view class="setting-row">
+          <view>
+            <view class="setting-label">用餐人数</view>
+            <view class="setting-hint">食材用量会按人数换算</view>
+          </view>
+          <view class="stepper">
+            <button class="stepper-button" bindtap="onDecreaseServings">−</button>
+            <text class="stepper-value">{{servings}} 人</text>
+            <button class="stepper-button" bindtap="onIncreaseServings">＋</button>
+          </view>
+        </view>
+      </view>
+
+      <view class="form-card card">
+        <view class="section-title">可用厨具</view>
+        <view class="section-desc">菜谱不会依赖未选择的关键厨具</view>
+        <view class="option-grid tool-grid">
+          <view
+            wx:for="{{toolOptions}}"
+            wx:key="id"
+            class="option-chip {{item.selected ? 'option-selected' : ''}}"
+            data-id="{{item.id}}"
+            bindtap="onToolTap"
+          >{{item.label}}</view>
+        </view>
+      </view>
+
+      <view class="generate-note">生成结果仅保存到 AI 菜谱记录，不会直接进入正式菜谱库。</view>
+      <button class="primary-button" bindtap="onGenerate">生成我的菜谱</button>
+      <button class="secondary-button" bindtap="goToBasicRecommendations">返回基础推荐</button>
+    </view>
+
+    <view wx:elif="{{state === 'generating'}}" class="state-wrap">
+      <loading-state
+        title="正在生成并校验菜谱"
+        description="会检查过敏、食材、步骤、时间、厨具和危险操作，请稍等。"
+      />
+      <view class="validation-list card">
+        <view>✓ 生成结构化菜谱</view>
+        <view>✓ 执行 8 项业务校验</view>
+        <view>✓ 通过后保存到 AI 菜谱记录</view>
+      </view>
+    </view>
+
+    <view wx:elif="{{state === 'error'}}" class="state-wrap">
+      <view class="error-card card">
+        <view class="error-icon">!</view>
+        <view class="error-title">AI 生成失败</view>
+        <view class="error-desc">{{errorMessage}}</view>
+        <view wx:if="{{validationMessages.length > 0}}" class="issue-list">
+          <view wx:for="{{validationMessages}}" wx:key="*this" class="issue-item">• {{item}}</view>
+        </view>
+        <button class="primary-button error-action" bindtap="onRetry">重新生成</button>
+        <button class="secondary-button" bindtap="onBackToForm">返回修改条件</button>
+        <button class="text-button" bindtap="goToBasicRecommendations">先看基础推荐 ›</button>
+      </view>
+    </view>
+
+    <view wx:elif="{{state === 'result'}}" class="result-wrap">
+      <view class="result-hero card">
+        <view class="result-topline">
+          <view class="ai-mark">AI 生成</view>
+          <view class="saved-mark">已安全校验并保存</view>
+        </view>
+        <view class="recipe-title">{{recipe.title}}</view>
+        <view class="recipe-description">{{recipe.description}}</view>
+        <view class="meta-row">
+          <view class="meta-pill">⏱ {{recipe.timeText}}</view>
+          <view class="meta-pill">难度 {{recipe.difficultyText}}</view>
+          <view class="meta-pill">{{recipe.servingsText}}</view>
+        </view>
+      </view>
+
+      <view class="result-card card">
+        <view class="result-section-title">食材和用量</view>
+        <view class="ingredient-list">
+          <view wx:for="{{recipe.ingredients}}" wx:key="ingredientId" class="ingredient-line">
+            <text class="ingredient-name">{{item.name}}</text>
+            <text class="ingredient-amount">{{item.amount}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="result-card card">
+        <view class="result-section-title">调味料</view>
+        <view class="ingredient-list">
+          <view wx:for="{{recipe.seasonings}}" wx:key="ingredientId" class="ingredient-line">
+            <text class="ingredient-name">{{item.name}}</text>
+            <text class="ingredient-amount">{{item.amount}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="result-card card">
+        <view class="result-section-title">完整步骤</view>
+        <view class="step-list">
+          <view wx:for="{{recipe.steps}}" wx:key="order" class="step-item">
+            <view class="step-number">{{item.order}}</view>
+            <view class="step-content">
+              <view class="step-text">{{item.text}}</view>
+              <view class="step-meta">
+                <text class="heat-pill">火候：{{item.heatText}}</text>
+                <text class="timer-pill">计时：{{item.timerText}}</text>
+              </view>
+              <view class="step-tip">提示：{{item.tips}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="result-card card">
+        <view class="result-section-title">替代食材</view>
+        <view wx:for="{{recipe.substitutions}}" wx:key="ingredientId" class="substitution-item">
+          <view class="substitution-title">{{item.ingredientName}} → {{item.substituteName}}</view>
+          <view class="substitution-note">{{item.note}}</view>
+        </view>
+      </view>
+
+      <view class="result-card card">
+        <view class="result-section-title">烹饪提示</view>
+        <view wx:for="{{recipe.cookingTips}}" wx:key="*this" class="tip-line">• {{item}}</view>
+      </view>
+
+      <view class="result-card card">
+        <view class="result-section-title">所需厨具</view>
+        <view class="option-grid result-tools">
+          <view wx:for="{{recipe.requiredTools}}" wx:key="*this" class="tool-pill">{{item}}</view>
+        </view>
+      </view>
+
+      <view class="storage-note">
+        记录编号：{{generatedRecipeId}}。本菜谱保存在 generated_recipes，与正式菜谱库隔离。
+      </view>
+      <button class="primary-button" bindtap="onBackToForm">再生成一份</button>
+      <button class="secondary-button" bindtap="goToBasicRecommendations">查看基础推荐</button>
+    </view>
+  </view>
+</view>

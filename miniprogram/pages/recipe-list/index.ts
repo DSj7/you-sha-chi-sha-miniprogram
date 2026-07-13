@@ -1,14 +1,22 @@
-import type { Ingredient } from '../../models/ingredient'
+import type { AllergenTag, Ingredient } from '../../models/ingredient'
 import type { RecipeDifficulty } from '../../models/recipe'
-import type { RecipeRecommendation } from '../../models/recommendation'
+import type { RecommendationSource, RecipeRecommendation } from '../../models/recommendation'
 import { getIngredientsByIds } from '../../services/ingredient.service'
 import { getRecommendedRecipes } from '../../services/recipe.service'
 import {
   clearSelectedIngredientIds,
   readSelectedIngredientIds
 } from '../../stores/ingredient.store'
+import {
+  readBrowsingHistoryRecipeIds,
+  readUserProfile,
+  toRecommendationPreferences,
+  type LocalUserProfile
+} from '../../stores/user.store'
 
-type SortMode = 'match' | 'time' | 'score'
+type SortMode = 'recommend' | 'match' | 'time' | 'score'
+type TimeFilterValue = 'all' | '15' | '30' | '45' | '60'
+type DifficultyFilterValue = 'all' | RecipeDifficulty
 
 interface SelectedIngredientView {
   id: string
@@ -22,19 +30,27 @@ interface SortOptionView {
   active: boolean
 }
 
+interface FilterOptionView<T extends string = string> {
+  value: T
+  label: string
+  active: boolean
+}
+
 interface RecipeCardView {
   id: string
   name: string
   description: string
   coverImage: string
-  matchRate: number
-  ownedCount: number
-  missingRequiredCount: number
-  missingSeasoningCount: number
+  matchRateText: string
+  ownedIngredientsText: string
+  missingRequiredText: string
+  missingSeasoningText: string
+  alternativeSuggestions: string[]
+  aiReason: string
   timeText: string
   difficultyText: string
-  score: string
-  reason: string
+  sourceText: string
+  sourceClass: string
 }
 
 interface RecipeListPageData {
@@ -45,6 +61,15 @@ interface RecipeListPageData {
   recipes: RecipeCardView[]
   sortMode: SortMode
   sortOptions: SortOptionView[]
+  timeFilter: TimeFilterValue
+  difficultyFilter: DifficultyFilterValue
+  activeAllergenTags: AllergenTag[]
+  dislikedIngredientIds: string[]
+  timeOptions: Array<FilterOptionView<TimeFilterValue>>
+  difficultyOptions: Array<FilterOptionView<DifficultyFilterValue>>
+  allergenOptions: Array<FilterOptionView<AllergenTag>>
+  dislikedOptions: FilterOptionView[]
+  activeFilterCount: number
   noSelected: boolean
   noRecommendation: boolean
 }
@@ -55,14 +80,52 @@ interface RecipeListPageInstance {
   setData(data: Partial<RecipeListPageData>): void
   loadRecommendations(): Promise<void>
   applySortAndRender(): void
+  refreshFilterOptions(): void
 }
 
 const DEFAULT_RECIPE_COVER = '/assets/images/recipe-placeholder.png'
 
 const SORT_OPTIONS: Array<Omit<SortOptionView, 'active'>> = [
+  { value: 'recommend', label: '推荐' },
   { value: 'match', label: '匹配度' },
   { value: 'time', label: '时间' },
   { value: 'score', label: '评分' }
+]
+
+const TIME_OPTIONS: Array<Omit<FilterOptionView<TimeFilterValue>, 'active'>> = [
+  { value: 'all', label: '不限' },
+  { value: '15', label: '15分钟内' },
+  { value: '30', label: '30分钟内' },
+  { value: '45', label: '45分钟内' },
+  { value: '60', label: '60分钟内' }
+]
+
+const DIFFICULTY_OPTIONS: Array<Omit<FilterOptionView<DifficultyFilterValue>, 'active'>> = [
+  { value: 'all', label: '不限' },
+  { value: 'easy', label: '简单' },
+  { value: 'medium', label: '中等' },
+  { value: 'hard', label: '较难' }
+]
+
+const ALLERGEN_OPTIONS: Array<Omit<FilterOptionView<AllergenTag>, 'active'>> = [
+  { value: 'egg', label: '鸡蛋' },
+  { value: 'dairy', label: '乳制品' },
+  { value: 'soy', label: '大豆' },
+  { value: 'seafood', label: '海鲜' },
+  { value: 'shellfish', label: '贝壳类' },
+  { value: 'gluten', label: '麸质' },
+  { value: 'peanut', label: '花生' },
+  { value: 'sesame', label: '芝麻' },
+  { value: 'mushroom', label: '菌菇' }
+]
+
+const DISLIKED_OPTIONS: Array<Omit<FilterOptionView, 'active'>> = [
+  { value: 'ing_coriander', label: '香菜' },
+  { value: 'ing_green_onion', label: '葱' },
+  { value: 'ing_garlic', label: '蒜' },
+  { value: 'ing_ginger', label: '姜' },
+  { value: 'ing_onion', label: '洋葱' },
+  { value: 'ing_dried_chili', label: '干辣椒' }
 ]
 
 const DIFFICULTY_TEXT: Record<RecipeDifficulty, string> = {
@@ -71,7 +134,17 @@ const DIFFICULTY_TEXT: Record<RecipeDifficulty, string> = {
   hard: '较难'
 }
 
-function getDatasetValue(event: { currentTarget?: { dataset?: { value?: string; id?: string } }, detail?: { recipeId?: string } }, key: 'value' | 'id'): string {
+const SOURCE_TEXT: Record<RecommendationSource, string> = {
+  ai: 'AI 智能推荐',
+  'mock-ai': 'AI 智能推荐',
+  rule: '基础推荐',
+  fallback: '基础推荐'
+}
+
+function getDatasetValue(
+  event: { currentTarget?: { dataset?: { value?: string; id?: string } }, detail?: { recipeId?: string } },
+  key: 'value' | 'id'
+): string {
   if (key === 'id' && event.detail && event.detail.recipeId) {
     return event.detail.recipeId
   }
@@ -97,7 +170,50 @@ function toSelectedIngredientView(ingredient: Ingredient): SelectedIngredientVie
   }
 }
 
+function buildSortOptions(mode: SortMode): SortOptionView[] {
+  return SORT_OPTIONS.map((item) => ({
+    ...item,
+    active: item.value === mode
+  }))
+}
+
+function buildTimeOptions(value: TimeFilterValue): Array<FilterOptionView<TimeFilterValue>> {
+  return TIME_OPTIONS.map((item) => ({
+    ...item,
+    active: item.value === value
+  }))
+}
+
+function buildDifficultyOptions(value: DifficultyFilterValue): Array<FilterOptionView<DifficultyFilterValue>> {
+  return DIFFICULTY_OPTIONS.map((item) => ({
+    ...item,
+    active: item.value === value
+  }))
+}
+
+function buildToggleOptions<T extends string>(
+  options: Array<Omit<FilterOptionView<T>, 'active'>>,
+  activeValues: T[]
+): Array<FilterOptionView<T>> {
+  const activeSet = new Set(activeValues)
+
+  return options.map((item) => ({
+    ...item,
+    active: activeSet.has(item.value)
+  }))
+}
+
+function toggleValue<T extends string>(values: T[], value: T): T[] {
+  return values.includes(value)
+    ? values.filter((item) => item !== value)
+    : [...values, value]
+}
+
 function sortRecommendations(items: RecipeRecommendation[], mode: SortMode): RecipeRecommendation[] {
+  if (mode === 'recommend') {
+    return [...items]
+  }
+
   return [...items].sort((a, b) => {
     if (mode === 'time') {
       const timeGap = a.recipe.timeMinutes - b.recipe.timeMinutes
@@ -114,30 +230,99 @@ function sortRecommendations(items: RecipeRecommendation[], mode: SortMode): Rec
   })
 }
 
+function buildIngredientNameMap(item: RecipeRecommendation): Map<string, string> {
+  return new Map(
+    item.recipe.ingredients.map((ingredient) => [ingredient.ingredientId, ingredient.name])
+  )
+}
+
+function namesText(ids: string[], ingredientNameMap: Map<string, string>): string {
+  if (ids.length === 0) {
+    return '无'
+  }
+
+  return ids.map((id) => ingredientNameMap.get(id) || id).join('、')
+}
+
+function buildLocalAlternativeSuggestions(
+  item: RecipeRecommendation,
+  ingredientNameMap: Map<string, string>
+): string[] {
+  const missingRequiredText = namesText(item.missingRequiredIngredientIds, ingredientNameMap)
+  const missingSeasoningText = namesText(item.missingSeasoningIds, ingredientNameMap)
+  const suggestions: string[] = []
+
+  if (item.missingRequiredIngredientIds.length > 0) {
+    suggestions.push(`缺少${missingRequiredText}时，优先选择同类食材替代。`)
+  }
+
+  if (item.missingSeasoningIds.length > 0) {
+    suggestions.push(`缺少${missingSeasoningText}时，可用基础调味料先调整咸鲜味。`)
+  }
+
+  if (suggestions.length === 0) {
+    suggestions.push('食材基本齐，可以按口味微调调味料。')
+  }
+
+  return suggestions
+}
+
 function toRecipeCardView(item: RecipeRecommendation): RecipeCardView {
   const recipe = item.recipe
+  const ingredientNameMap = buildIngredientNameMap(item)
+  const sourceText = SOURCE_TEXT[item.source] || '基础推荐'
 
   return {
     id: recipe.id,
     name: recipe.name,
     description: recipe.description,
     coverImage: recipe.image || DEFAULT_RECIPE_COVER,
-    matchRate: item.matchRate,
-    ownedCount: item.matchedIngredientIds.length,
-    missingRequiredCount: item.missingRequiredIngredientIds.length,
-    missingSeasoningCount: item.missingSeasoningIds.length,
+    matchRateText: `匹配度 ${item.matchRate}%`,
+    ownedIngredientsText: namesText(item.matchedIngredientIds, ingredientNameMap),
+    missingRequiredText: namesText(item.missingRequiredIngredientIds, ingredientNameMap),
+    missingSeasoningText: namesText(item.missingSeasoningIds, ingredientNameMap),
+    alternativeSuggestions: item.alternativeSuggestions && item.alternativeSuggestions.length > 0
+      ? item.alternativeSuggestions
+      : buildLocalAlternativeSuggestions(item, ingredientNameMap),
+    aiReason: item.aiReason || item.reason,
     timeText: `${recipe.timeMinutes} 分钟`,
     difficultyText: DIFFICULTY_TEXT[recipe.difficulty],
-    score: recipe.score.toFixed(1),
-    reason: item.reason
+    sourceText,
+    sourceClass: sourceText === 'AI 智能推荐' ? 'source-ai' : 'source-basic'
   }
 }
 
-function buildSortOptions(mode: SortMode): SortOptionView[] {
-  return SORT_OPTIONS.map((item) => ({
-    ...item,
-    active: item.value === mode
-  }))
+function uniqueValues<T extends string>(values: T[]): T[] {
+  return Array.from(new Set(values))
+}
+
+function buildPreferenceOptions(
+  data: RecipeListPageData,
+  profile: LocalUserProfile,
+  recentRecipeIds: string[]
+) {
+  const profileOptions = toRecommendationPreferences(profile, recentRecipeIds)
+
+  return {
+    ...profileOptions,
+    maxTimeMinutes: data.timeFilter === 'all' ? profile.maxTimeMinutes : Number(data.timeFilter),
+    maxDifficulty: data.difficultyFilter === 'all' ? profile.maxDifficulty : data.difficultyFilter,
+    allergenTags: uniqueValues([
+      ...(profileOptions.allergenTags || []),
+      ...data.activeAllergenTags
+    ] as AllergenTag[]),
+    dislikedIngredientIds: uniqueValues([
+      ...(profileOptions.dislikedIngredientIds || []),
+      ...data.dislikedIngredientIds
+    ])
+  }
+}
+
+function countActiveFilters(data: RecipeListPageData): number {
+  return (data.timeFilter === 'all' ? 0 : 1)
+    + (data.difficultyFilter === 'all' ? 0 : 1)
+    + data.activeAllergenTags.length
+    + data.dislikedIngredientIds.length
 }
 
 Page({
@@ -149,8 +334,17 @@ Page({
     selectedIngredients: [],
     selectedCount: 0,
     recipes: [],
-    sortMode: 'match',
-    sortOptions: buildSortOptions('match'),
+    sortMode: 'recommend',
+    sortOptions: buildSortOptions('recommend'),
+    timeFilter: 'all',
+    difficultyFilter: 'all',
+    activeAllergenTags: [],
+    dislikedIngredientIds: [],
+    timeOptions: buildTimeOptions('all'),
+    difficultyOptions: buildDifficultyOptions('all'),
+    allergenOptions: buildToggleOptions(ALLERGEN_OPTIONS, []),
+    dislikedOptions: buildToggleOptions(DISLIKED_OPTIONS, []),
+    activeFilterCount: 0,
     noSelected: false,
     noRecommendation: false
   },
@@ -172,7 +366,11 @@ Page({
         errorMessage: ''
       })
 
-      const selectedIds = await readSelectedIngredientIds()
+      const [selectedIds, profile, recentRecipeIds] = await Promise.all([
+        readSelectedIngredientIds(),
+        readUserProfile(),
+        readBrowsingHistoryRecipeIds()
+      ])
       const selectedIngredients = orderIngredientsByIds(
         await getIngredientsByIds(selectedIds),
         selectedIds
@@ -188,10 +386,14 @@ Page({
           noSelected: true,
           noRecommendation: false
         })
+        this.refreshFilterOptions()
         return
       }
 
-      this.recommendations = await getRecommendedRecipes(selectedIds)
+      this.recommendations = await getRecommendedRecipes(
+        selectedIds,
+        buildPreferenceOptions(this.data, profile, recentRecipeIds)
+      )
       this.setData({
         loading: false,
         selectedIngredients: selectedIngredients.map(toSelectedIngredientView),
@@ -199,6 +401,7 @@ Page({
         noSelected: false,
         noRecommendation: this.recommendations.length === 0
       })
+      this.refreshFilterOptions()
       this.applySortAndRender()
     } catch (_error) {
       this.recommendations = []
@@ -209,6 +412,17 @@ Page({
         noRecommendation: false
       })
     }
+  },
+
+  refreshFilterOptions(this: RecipeListPageInstance) {
+    this.setData({
+      sortOptions: buildSortOptions(this.data.sortMode),
+      timeOptions: buildTimeOptions(this.data.timeFilter),
+      difficultyOptions: buildDifficultyOptions(this.data.difficultyFilter),
+      allergenOptions: buildToggleOptions(ALLERGEN_OPTIONS, this.data.activeAllergenTags),
+      dislikedOptions: buildToggleOptions(DISLIKED_OPTIONS, this.data.dislikedIngredientIds),
+      activeFilterCount: countActiveFilters(this.data)
+    })
   },
 
   applySortAndRender(this: RecipeListPageInstance) {
@@ -230,6 +444,69 @@ Page({
 
     this.setData({ sortMode })
     this.applySortAndRender()
+  },
+
+  async onTimeFilterTap(this: RecipeListPageInstance, event: { currentTarget?: { dataset?: { value?: string } } }) {
+    const timeFilter = getDatasetValue(event, 'value') as TimeFilterValue
+
+    if (!timeFilter || timeFilter === this.data.timeFilter) {
+      return
+    }
+
+    this.setData({ timeFilter })
+    this.refreshFilterOptions()
+    await this.loadRecommendations()
+  },
+
+  async onDifficultyFilterTap(this: RecipeListPageInstance, event: { currentTarget?: { dataset?: { value?: string } } }) {
+    const difficultyFilter = getDatasetValue(event, 'value') as DifficultyFilterValue
+
+    if (!difficultyFilter || difficultyFilter === this.data.difficultyFilter) {
+      return
+    }
+
+    this.setData({ difficultyFilter })
+    this.refreshFilterOptions()
+    await this.loadRecommendations()
+  },
+
+  async onAllergenTap(this: RecipeListPageInstance, event: { currentTarget?: { dataset?: { value?: string } } }) {
+    const value = getDatasetValue(event, 'value') as AllergenTag
+
+    if (!value) {
+      return
+    }
+
+    this.setData({
+      activeAllergenTags: toggleValue(this.data.activeAllergenTags, value)
+    })
+    this.refreshFilterOptions()
+    await this.loadRecommendations()
+  },
+
+  async onDislikedTap(this: RecipeListPageInstance, event: { currentTarget?: { dataset?: { value?: string } } }) {
+    const value = getDatasetValue(event, 'value')
+
+    if (!value) {
+      return
+    }
+
+    this.setData({
+      dislikedIngredientIds: toggleValue(this.data.dislikedIngredientIds, value)
+    })
+    this.refreshFilterOptions()
+    await this.loadRecommendations()
+  },
+
+  async onClearFilters(this: RecipeListPageInstance) {
+    this.setData({
+      timeFilter: 'all',
+      difficultyFilter: 'all',
+      activeAllergenTags: [],
+      dislikedIngredientIds: []
+    })
+    this.refreshFilterOptions()
+    await this.loadRecommendations()
   },
 
   goToIngredients() {

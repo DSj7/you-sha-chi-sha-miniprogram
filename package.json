@@ -6,7 +6,12 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "validate:data": "node scripts/validate-data.js",
-    "test:recommend": "node scripts/test-recommend.js"
+    "test:recommend": "node scripts/test-recommend.js",
+    "test:ai-gateway": "node scripts/test-ai-gateway.js",
+    "test:generated-recipe": "node scripts/test-generated-recipe.js",
+    "validate:ai-acceptance": "node scripts/validate-ai-acceptance.js",
+    "preflight:ai": "node scripts/preflight-ai-release.js",
+    "sync:cloud-shared": "node scripts/sync-cloud-shared.js"
   },
   "devDependencies": {
     "typescript": "^5.5.4"
