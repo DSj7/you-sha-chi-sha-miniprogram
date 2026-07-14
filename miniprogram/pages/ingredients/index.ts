@@ -108,6 +108,30 @@ function orderIngredientsByIds(ingredients: Ingredient[], ids: string[]): Ingred
     .filter((ingredient): ingredient is Ingredient => Boolean(ingredient))
 }
 
+function prioritizeIngredients(
+  ingredients: Ingredient[],
+  recentIds: string[],
+  selectedIds: string[]
+): Ingredient[] {
+  const recentRank = new Map(recentIds.map((id, index) => [id, index]))
+  const selectedSet = new Set(selectedIds)
+
+  return [...ingredients].sort((a, b) => {
+    const selectedGap = Number(selectedSet.has(b.id)) - Number(selectedSet.has(a.id))
+    if (selectedGap !== 0) {
+      return selectedGap
+    }
+
+    const recentA = recentRank.has(a.id) ? recentRank.get(a.id) || 0 : Number.MAX_SAFE_INTEGER
+    const recentB = recentRank.has(b.id) ? recentRank.get(b.id) || 0 : Number.MAX_SAFE_INTEGER
+    if (recentA !== recentB) {
+      return recentA - recentB
+    }
+
+    return Number(Boolean(b.isCommon)) - Number(Boolean(a.isCommon))
+  })
+}
+
 Page({
   allIngredients: [],
   rawCategories: [],
@@ -172,11 +196,12 @@ Page({
     const activeCategoryId = this.data.activeCategoryId
     const activeCategory = this.rawCategories.find((category) => category.id === activeCategoryId)
 
-    const displayIngredients = query
+    const rawDisplayIngredients = query
       ? await searchIngredients(query)
       : activeCategoryId === 'common'
         ? await getCommonIngredients(40)
         : await getIngredientsByCategory(activeCategoryId)
+    const displayIngredients = prioritizeIngredients(rawDisplayIngredients, recentIds, selectedIds)
 
     const recentIngredients = orderIngredientsByIds(this.allIngredients, recentIds)
     const selectedIngredients = orderIngredientsByIds(this.allIngredients, selectedIds)
@@ -194,7 +219,7 @@ Page({
       recentIngredients: toIngredientViews(recentIngredients, selectedIds),
       selectedIngredients: toIngredientViews(selectedIngredients, selectedIds),
       selectedCount: selectedIds.length,
-      noResult: displayIngredients.length === 0
+      noResult: rawDisplayIngredients.length === 0
     })
   },
 
@@ -222,6 +247,11 @@ Page({
     this.setData({
       query: getEventValue(event)
     })
+    await this.renderByState()
+  },
+
+  async onClearSearch(this: IngredientsPageInstance) {
+    this.setData({ query: '' })
     await this.renderByState()
   },
 
@@ -269,16 +299,17 @@ Page({
     })
   },
 
-  onConfirmSelection() {
-    if (getCurrentPages().length > 1) {
-      wx.navigateBack({
-        delta: 1
+  onConfirmSelection(this: IngredientsPageInstance) {
+    if (this.data.selectedCount === 0) {
+      wx.showToast({
+        title: '先选择至少一种食材',
+        icon: 'none'
       })
       return
     }
 
-    wx.switchTab({
-      url: '/pages/index/index'
+    wx.navigateTo({
+      url: '/pages/recipe-list/index'
     })
   },
 

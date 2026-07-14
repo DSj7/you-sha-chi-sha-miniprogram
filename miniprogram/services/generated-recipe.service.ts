@@ -12,6 +12,28 @@ import {
 
 const GENERATE_TIMEOUT_MS = 60000
 
+function requestFailure(error: unknown): { error: string; message: string } {
+  const message = error instanceof Error
+    ? error.message
+    : error && typeof error === 'object' && typeof (error as { errMsg?: unknown }).errMsg === 'string'
+      ? (error as { errMsg: string }).errMsg
+      : String(error || '')
+
+  if (message === 'AI_TIMEOUT') {
+    return { error: 'AI_TIMEOUT', message: 'AI 生成超时' }
+  }
+
+  if (/network|request:fail|socket|dns|网络|断网/i.test(message)) {
+    return { error: 'NETWORK_ERROR', message: message || '网络请求失败' }
+  }
+
+  if (/cloud|function|env|云函数|云环境|not initialized/i.test(message)) {
+    return { error: 'CLOUD_UNAVAILABLE', message: message || 'AI 云函数请求失败' }
+  }
+
+  return { error: 'AI_UNAVAILABLE', message: message || 'AI 服务暂时不可用' }
+}
+
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<T>((_resolve, reject) => {
@@ -88,7 +110,7 @@ export async function generateRecipe(
   if (!hasCloudAiRuntime()) {
     return {
       ok: false,
-      error: 'AI_UNAVAILABLE',
+      error: 'CLOUD_UNAVAILABLE',
       message: 'AI 云函数当前不可用'
     }
   }
@@ -126,11 +148,9 @@ export async function generateRecipe(
 
     return normalizeGenerateResponse(response.result)
   } catch (error) {
-    const isTimeout = error instanceof Error && error.message === 'AI_TIMEOUT'
     return {
       ok: false,
-      error: isTimeout ? 'AI_TIMEOUT' : 'AI_UNAVAILABLE',
-      message: isTimeout ? 'AI 生成超时' : 'AI 云函数请求失败'
+      ...requestFailure(error)
     }
   }
 }

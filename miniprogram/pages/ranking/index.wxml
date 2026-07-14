@@ -25,7 +25,8 @@
   <error-state
     wx:elif="{{errorMessage}}"
     title="榜单加载失败"
-    description="{{errorMessage}}"
+    description="暂时没能读取热门榜单。"
+    reason="{{errorMessage}} 可能是本地数据读取失败。"
     action-text="重试"
     bind:actiontap="onRetry"
   />
@@ -33,7 +34,10 @@
   <empty-state
     wx:elif="{{empty}}"
     title="暂无榜单数据"
-    description="稍后再来看看热门菜谱。"
+    description="当前还没有可展示的热门菜谱。"
+    reason="菜谱数据可能尚未准备完成。"
+    action-text="重试"
+    bind:actiontap="onRetry"
   />
 
   <view wx:else class="recipe-list">

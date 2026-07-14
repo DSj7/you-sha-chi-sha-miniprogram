@@ -1,0 +1,13 @@
+.pantry-page { min-height: 100vh; background: var(--color-background); }
+.page-hero { padding: 38rpx 32rpx 84rpx; background: radial-gradient(circle at 86% 16%, rgba(189, 234, 158, 0.42) 0, rgba(189, 234, 158, 0) 180rpx), linear-gradient(145deg, #ff9c4a, #f26925); color: #ffffff; }
+.hero-kicker { display: inline-flex; padding: 7rpx 16rpx; border-radius: 999rpx; background: rgba(255, 255, 255, 0.2); font-size: 21rpx; font-weight: 800; }
+.hero-title { margin-top: 18rpx; font-size: 44rpx; font-weight: 900; line-height: 1.2; }
+.hero-subtitle { margin-top: 10rpx; color: rgba(255, 255, 255, 0.92); font-size: 24rpx; line-height: 1.5; }
+.count-pill { display: inline-flex; margin-top: 20rpx; padding: 8rpx 18rpx; border-radius: 999rpx; background: rgba(255, 255, 255, 0.2); font-size: 22rpx; font-weight: 800; }
+.page-content { position: relative; min-height: 520rpx; margin-top: -42rpx; padding: 30rpx 28rpx calc(52rpx + constant(safe-area-inset-bottom)); padding: 30rpx 28rpx calc(52rpx + env(safe-area-inset-bottom)); border-radius: 38rpx 38rpx 0 0; background: var(--color-background); }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 20rpx; margin-bottom: 22rpx; }
+.section-title { color: var(--color-text); font-size: 31rpx; font-weight: 900; }
+.section-desc { margin-top: 6rpx; color: var(--color-text-secondary); font-size: 22rpx; }
+.manage-link { flex: 0 0 auto; color: var(--color-primary-dark); font-size: 24rpx; font-weight: 900; }
+.ingredient-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 108rpx; gap: 18rpx; }
+.manage-button { width: 100%; margin-top: 30rpx; }

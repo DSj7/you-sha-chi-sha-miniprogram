@@ -1,0 +1,24 @@
+<view class="pantry-page">
+  <view class="page-hero">
+    <view class="hero-kicker">家里的食材</view>
+    <view class="hero-title">冰箱库存</view>
+    <view class="hero-subtitle">在这里查看已添加食材，推荐时会优先使用。</view>
+    <view wx:if="{{!loading && !errorMessage}}" class="count-pill">{{count}} 种食材</view>
+  </view>
+
+  <view class="page-content">
+    <loading-state wx:if="{{loading}}" title="正在查看冰箱库存" description="整理已经添加的食材" />
+    <error-state wx:elif="{{errorMessage}}" title="库存加载失败" description="暂时没能读取冰箱库存。" reason="{{errorMessage}} 可能是本地数据读取失败。" action-text="重试" bind:actiontap="onRetry" />
+    <empty-state wx:elif="{{empty}}" title="冰箱里还没有食材" description="添加家里现有的食材，就能更快找到可以做的菜。" reason="当前食材清单是空的。" action-text="手动选择食材" bind:actiontap="goToIngredients" />
+    <block wx:else>
+      <view class="section-head">
+        <view><view class="section-title">现有食材</view><view class="section-desc">点击食材可进入库存管理</view></view>
+        <view class="manage-link" bindtap="goToIngredients">管理 ›</view>
+      </view>
+      <view class="ingredient-grid">
+        <ingredient-card wx:for="{{ingredients}}" wx:key="id" ingredient-id="{{item.id}}" name="{{item.name}}" icon="{{item.icon}}" selected="{{true}}" bind:cardtap="onIngredientTap" />
+      </view>
+      <button class="primary-button manage-button" bindtap="goToIngredients">添加或调整食材</button>
+    </block>
+  </view>
+</view>

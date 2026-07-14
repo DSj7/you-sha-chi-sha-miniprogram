@@ -10,7 +10,7 @@ export const STORAGE_KEYS = {
 
 export const THEME = {
   primary: '#F47B20',
-  background: '#FFF7EA',
+  background: '#FFF8EF',
   surface: '#FFFFFF',
   text: '#2F241D',
   textSecondary: '#8C7766'

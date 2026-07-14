@@ -1,5 +1,9 @@
 <view class="state card">
   <view class="state-title">{{title}}</view>
   <view wx:if="{{description}}" class="state-desc">{{description}}</view>
-  <button wx:if="{{actionText}}" class="state-button" bindtap="onActionTap">{{actionText}}</button>
+  <view wx:if="{{reason}}" class="state-reason"><text class="state-reason-label">可能原因：</text>{{reason}}</view>
+  <view wx:if="{{actionText || secondaryActionText}}" class="state-actions">
+    <button wx:if="{{actionText}}" class="state-button" bindtap="onActionTap">{{actionText}}</button>
+    <button wx:if="{{secondaryActionText}}" class="state-button state-button-secondary" bindtap="onSecondaryActionTap">{{secondaryActionText}}</button>
+  </view>
 </view>

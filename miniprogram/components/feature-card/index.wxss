@@ -10,9 +10,9 @@
   min-height: 214rpx;
   box-sizing: border-box;
   padding: 22rpx 18rpx;
-  border-radius: 28rpx;
-  background: #fff7ef;
-  box-shadow: 0 8rpx 22rpx rgba(116, 78, 43, 0.08);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-soft);
+  box-shadow: var(--shadow-soft);
 }
 
 .feature-card.compact {
@@ -21,26 +21,26 @@
   align-items: center;
   justify-content: center;
   padding: 16rpx 8rpx;
-  border-radius: 24rpx;
+  border-radius: var(--radius-md);
   text-align: center;
   flex-direction: column;
 }
 
 .primary {
-  background: linear-gradient(145deg, #ff963d 0%, #f76722 100%);
+  background: linear-gradient(145deg, #ff963d 0%, var(--color-primary) 100%);
   color: #ffffff;
 }
 
 .warm {
-  background: #fff4e9;
+  background: var(--color-primary-soft);
 }
 
 .green {
-  background: #f0faec;
+  background: var(--color-success-light);
 }
 
 .blue {
-  background: #eefaff;
+  background: #eff8ff;
 }
 
 .feature-visual {
@@ -57,7 +57,7 @@
   height: 54rpx;
   border-radius: 20rpx;
   background: rgba(255, 255, 255, 0.72);
-  color: #f47b20;
+  color: var(--color-primary);
   font-size: 25rpx;
   font-weight: 900;
   line-height: 54rpx;
@@ -108,7 +108,7 @@
   height: 40rpx;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.88);
-  color: #f47b20;
+  color: var(--color-primary);
   font-size: 38rpx;
   line-height: 34rpx;
   text-align: center;

@@ -2,5 +2,10 @@
   "navigationBarTitleText": "冰箱识别",
   "navigationBarBackgroundColor": "#F76622",
   "navigationBarTextStyle": "white",
-  "navigationStyle": "custom"
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "empty-state": "/components/empty-state/index",
+    "error-state": "/components/error-state/index",
+    "loading-state": "/components/loading-state/index"
+  }
 }

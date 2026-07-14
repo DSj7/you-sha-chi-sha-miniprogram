@@ -3,19 +3,22 @@
     "pages/index/index",
     "pages/ingredients/index",
     "pages/fridge-scan/index",
+    "pages/ai-recommend/index",
     "pages/generated-recipe/index",
     "pages/ai-chat/index",
     "pages/recipe-list/index",
     "pages/recipe-detail/index",
     "pages/ranking/index",
     "pages/favorites/index",
+    "pages/history/index",
+    "pages/pantry/index",
     "pages/profile/index"
   ],
   "window": {
     "navigationBarTitleText": "有啥吃啥",
-    "navigationBarBackgroundColor": "#FFF7EA",
+    "navigationBarBackgroundColor": "#FFF8EF",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#FFF7EA",
+    "backgroundColor": "#FFF8EF",
     "backgroundTextStyle": "dark"
   },
   "tabBar": {

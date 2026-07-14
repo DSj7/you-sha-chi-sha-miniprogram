@@ -1,33 +1,38 @@
 <view class="favorites-page">
-  <view class="header">
+  <view class="header page-hero">
+    <view class="hero-kicker">我的常做清单</view>
     <view class="page-title">我的收藏</view>
     <view class="page-subtitle">常做的菜谱都在这里，想做时不用再找。</view>
+    <view wx:if="{{!loading && !errorMessage}}" class="count-pill">共 {{count}} 道菜谱</view>
   </view>
 
-  <loading-state
-    wx:if="{{loading}}"
-    title="正在读取收藏"
-    description="从本地存储中整理你的菜谱"
-  />
+  <view class="page-content">
+    <loading-state
+      wx:if="{{loading}}"
+      title="正在读取收藏"
+      description="从本地存储中整理你的菜谱"
+    />
 
-  <error-state
-    wx:elif="{{errorMessage}}"
-    title="收藏加载失败"
-    description="{{errorMessage}}"
-    action-text="重试"
-    bind:actiontap="onRetry"
-  />
+    <error-state
+      wx:elif="{{errorMessage}}"
+      title="收藏加载失败"
+      description="暂时没能读取收藏。"
+      reason="{{errorMessage}} 可能是本地数据读取失败。"
+      action-text="重试"
+      bind:actiontap="onRetry"
+    />
 
-  <empty-state
-    wx:elif="{{empty}}"
-    title="还没有收藏菜谱"
-    description="看到喜欢的菜谱点一下收藏，就会出现在这里。"
-    action-text="去榜单看看"
-    bind:actiontap="goToRanking"
-  />
+    <empty-state
+      wx:elif="{{empty}}"
+      title="还没有收藏"
+      description="收藏喜欢的菜谱后，可以在这里快速找到。"
+      reason="你目前还没有收藏任何菜谱。"
+      action-text="查看热门菜谱"
+      bind:actiontap="goToRanking"
+    />
 
-  <view wx:else class="recipe-list">
-    <recipe-card
+    <view wx:else class="recipe-list">
+      <recipe-card
       wx:for="{{recipes}}"
       wx:key="id"
       recipe-id="{{item.id}}"
@@ -43,6 +48,7 @@
       action-text="取消收藏"
       bind:taprecipe="onRecipeTap"
       bind:actiontap="onCancelFavorite"
-    />
+      />
+    </view>
   </view>
 </view>

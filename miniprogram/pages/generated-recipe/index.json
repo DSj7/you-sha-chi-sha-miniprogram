@@ -3,6 +3,8 @@
   "navigationStyle": "custom",
   "usingComponents": {
     "ingredient-chip": "/components/ingredient-chip/index",
-    "loading-state": "/components/loading-state/index"
+    "empty-state": "/components/empty-state/index",
+    "loading-state": "/components/loading-state/index",
+    "error-state": "/components/error-state/index"
   }
 }

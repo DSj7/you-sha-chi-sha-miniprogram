@@ -1,49 +1,52 @@
-<view class="chat-page">
+<view class="chat-page {{keyboardOpen ? 'keyboard-open' : ''}}">
   <view wx:if="{{loading}}" class="state-page">
-    <view class="state-card card">
-      <view class="state-title">正在准备 AI 做菜助手</view>
-      <view class="state-desc">同步当前食材、菜谱和步骤中</view>
-    </view>
+    <loading-state title="正在准备 AI 做菜助手" description="同步当前食材、菜谱和烹饪步骤中" />
   </view>
 
   <view wx:elif="{{errorMessage}}" class="state-page">
     <error-state
       title="助手加载失败"
-      description="{{errorMessage}}"
-      action-text="返回本地推荐"
-      bind:actiontap="onFallbackTap"
+      description="暂时没能准备好做菜助手。"
+      reason="{{errorMessage}} 可能是本地数据读取失败或网络异常。"
+      action-text="重新加载"
+      secondary-action-text="使用基础推荐"
+      bind:actiontap="onRetryInitialize"
+      bind:secondaryactiontap="onFallbackTap"
     />
   </view>
 
   <block wx:else>
-    <view class="context-panel">
-      <view class="context-main">
-        <view class="page-title">AI 做菜助手</view>
-        <view class="context-line">食材：{{selectedIngredientText}}</view>
-        <view class="context-line">菜谱：{{currentRecipeName}}</view>
-        <view class="context-line step-line">步骤：{{currentStepText}}</view>
+    <view class="top-area">
+      <view class="hero-row">
+        <view>
+          <view class="page-title">AI 做菜助手</view>
+          <view class="page-subtitle">懂食材，也懂你做到哪一步</view>
+        </view>
+        <view class="online-pill"><text class="online-dot"></text>厨房在线</view>
       </view>
 
-      <view class="context-section">
-        <view class="context-label">过敏</view>
-        <scroll-view class="chip-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
-          <view class="chip-row">
-            <view
-              wx:for="{{allergyOptions}}"
-              wx:key="value"
-              class="context-chip {{item.active ? 'active' : ''}}"
-              data-group="allergy"
-              data-value="{{item.value}}"
-              bindtap="onContextChipTap"
-            >{{item.label}}</view>
+      <view class="ingredient-summary">
+        <view class="summary-topline">
+          <view class="summary-label"><text class="summary-icon">🥕</text>当前食材</view>
+          <view class="summary-count">已同步</view>
+        </view>
+        <view class="ingredient-text">{{selectedIngredientText}}</view>
+        <view class="recipe-context">
+          <view class="context-row">
+            <text class="context-name">正在参考</text>
+            <text class="context-value">{{currentRecipeName}}</text>
           </view>
-        </scroll-view>
+          <view class="context-row step-row">
+            <text class="context-name">当前步骤</text>
+            <text class="context-value">{{currentStepText}}</text>
+          </view>
+        </view>
       </view>
 
-      <view class="context-section">
-        <view class="context-label">口味</view>
-        <scroll-view class="chip-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
-          <view class="chip-row">
+      <scroll-view class="preference-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
+        <view class="preference-row">
+          <view class="preference-group">
+            <text class="preference-label">口味</text>
             <view
               wx:for="{{tasteOptions}}"
               wx:key="value"
@@ -53,13 +56,8 @@
               bindtap="onContextChipTap"
             >{{item.label}}</view>
           </view>
-        </scroll-view>
-      </view>
-
-      <view class="context-section">
-        <view class="context-label">厨具</view>
-        <scroll-view class="chip-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
-          <view class="chip-row">
+          <view class="preference-group">
+            <text class="preference-label">厨具</text>
             <view
               wx:for="{{toolOptions}}"
               wx:key="value"
@@ -69,99 +67,153 @@
               bindtap="onContextChipTap"
             >{{item.label}}</view>
           </view>
-        </scroll-view>
-      </view>
-    </view>
+          <view class="preference-group">
+            <text class="preference-label">过敏</text>
+            <view
+              wx:for="{{allergyOptions}}"
+              wx:key="value"
+              class="context-chip {{item.active ? 'active' : ''}}"
+              data-group="allergy"
+              data-value="{{item.value}}"
+              bindtap="onContextChipTap"
+            >{{item.label}}</view>
+          </view>
+        </view>
+      </scroll-view>
 
-    <scroll-view class="question-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
-      <view class="quick-row">
+      <view class="quick-header">
+        <view class="quick-title">猜你想问</view>
+        <view class="quick-toggle" bindtap="onToggleQuickQuestions">
+          {{showAllQuickQuestions ? '收起' : '更多问题'}} {{showAllQuickQuestions ? '⌃' : '⌄'}}
+        </view>
+      </view>
+      <view class="quick-grid">
         <view
-          wx:for="{{quickQuestions}}"
+          wx:for="{{visibleQuickQuestions}}"
           wx:key="text"
           class="quick-chip"
           data-value="{{item.text}}"
           bindtap="onQuickQuestionTap"
-        >{{item.text}}</view>
+        ><text class="quick-spark">✦</text>{{item.text}}</view>
       </view>
-    </scroll-view>
+    </view>
 
-    <scroll-view class="message-list" scroll-y="true" enhanced="true">
+    <scroll-view
+      class="message-list"
+      scroll-y="true"
+      enhanced="true"
+      show-scrollbar="false"
+      scroll-with-animation="true"
+      scroll-into-view="{{scrollTarget}}"
+    >
+      <view class="conversation-label">厨房对话</view>
       <view
         wx:for="{{messages}}"
         wx:key="id"
+        id="{{item.id}}"
         class="message-item {{item.role === 'user' ? 'from-user' : 'from-ai'}} {{item.type}}"
       >
-        <view class="bubble">
-          <block wx:if="{{item.type === 'recipe-card'}}">
-            <view class="recipe-message" bindtap="onRecipeCardTap">
-              <image class="recipe-cover" src="{{item.recipe.image}}" mode="aspectFill"></image>
-              <view class="recipe-body">
-                <view class="recipe-name">{{item.recipe.name}}</view>
-                <view class="recipe-desc">{{item.recipe.description}}</view>
-                <view class="recipe-meta">{{item.recipe.metaText}}</view>
-                <view class="recipe-tags">
-                  <text wx:for="{{item.recipe.tags}}" wx:key="*this" class="recipe-tag">{{item}}</text>
+        <view wx:if="{{item.role === 'assistant'}}" class="ai-avatar">AI</view>
+        <view class="message-column">
+          <view class="speaker-name">{{item.role === 'user' ? '你' : '做菜助手'}}</view>
+          <view class="bubble">
+            <block wx:if="{{item.type === 'recipe-card'}}">
+              <view class="recipe-card-label">今日菜谱建议</view>
+              <view class="recipe-message" bindtap="onRecipeCardTap">
+                <image class="recipe-cover" src="{{item.recipe.image}}" mode="aspectFill"></image>
+                <view class="recipe-body">
+                  <view class="recipe-name">{{item.recipe.name}}</view>
+                  <view class="recipe-desc">{{item.recipe.description}}</view>
+                  <view class="recipe-meta">{{item.recipe.metaText}}</view>
+                  <view class="recipe-tags">
+                    <text wx:for="{{item.recipe.tags}}" wx:key="*this" class="recipe-tag">{{item}}</text>
+                  </view>
                 </view>
               </view>
-            </view>
-            <view class="message-actions">
-              <view class="action-button" bindtap="onFavoriteRecipeTap">收藏</view>
-            </view>
-          </block>
+              <view class="message-actions">
+                <view class="action-button primary" catchtap="onRecipeCardTap">查看做法</view>
+                <view class="action-button" catchtap="onFavoriteRecipeTap">收藏</view>
+              </view>
+            </block>
 
-          <block wx:elif="{{item.type === 'substitution'}}">
-            <view class="message-title">食材替代建议</view>
-            <view wx:for="{{item.suggestions}}" wx:key="*this" class="suggestion-item">{{item}}</view>
-            <view class="message-actions">
-              <view class="action-button" data-value="这些替代怎么调整用量？" bindtap="onFollowUpTap">继续追问</view>
-            </view>
-          </block>
+            <block wx:elif="{{item.type === 'substitution'}}">
+              <view class="answer-heading"><text class="answer-mark">↻</text>食材替代建议</view>
+              <view wx:for="{{item.suggestions}}" wx:key="*this" class="suggestion-item">{{index + 1}}. {{item}}</view>
+              <view class="message-actions">
+                <view class="action-button" data-value="这些替代怎么调整用量？" bindtap="onFollowUpTap">继续追问</view>
+              </view>
+            </block>
 
-          <block wx:else>
-            <view class="message-text">{{item.content}}</view>
-            <view wx:if="{{item.role === 'assistant'}}" class="message-actions">
-              <view class="action-button" data-value="{{item.content}}" bindtap="onCopyTap">复制</view>
-              <view class="action-button {{item.favorited ? 'active' : ''}}" data-id="{{item.id}}" bindtap="onFavoriteMessageTap">收藏</view>
-              <view wx:if="{{item.canRegenerate}}" class="action-button" bindtap="onRegenerateTap">重新生成</view>
-              <view class="action-button" data-value="继续说说下一步" bindtap="onFollowUpTap">继续追问</view>
-              <view wx:if="{{item.type === 'error'}}" class="action-button primary" bindtap="onFallbackTap">本地推荐</view>
-            </view>
-          </block>
+            <block wx:elif="{{item.type === 'error'}}">
+              <error-state
+                title="{{aiErrorTitle}}"
+                description="{{item.content}}"
+                reason="{{aiErrorReason}}"
+                action-text="重试"
+                secondary-action-text="使用基础推荐"
+                bind:actiontap="onRegenerateTap"
+                bind:secondaryactiontap="onFallbackTap"
+              />
+            </block>
+
+            <block wx:else>
+              <view wx:if="{{item.type === 'assistant'}}" class="answer-heading"><text class="answer-mark">✦</text>厨房建议</view>
+              <view wx:for="{{item.sections}}" wx:key="*this" class="message-paragraph">{{item}}</view>
+              <view wx:if="{{!item.sections || item.sections.length === 0}}" class="message-paragraph">{{item.content}}</view>
+              <view wx:if="{{item.type === 'assistant'}}" class="message-actions subtle-actions">
+                <view class="action-button" data-value="{{item.content}}" bindtap="onCopyTap">复制</view>
+                <view class="action-button" data-value="下一步怎么做？" bindtap="onFollowUpTap">问下一步</view>
+              </view>
+            </block>
+          </view>
           <view class="message-time">{{item.timeText}}</view>
         </view>
       </view>
 
-      <view wx:if="{{generating}}" class="message-item from-ai">
-        <view class="bubble generating-bubble">
-          <view class="typing-row">
-            <view class="typing-dot"></view>
-            <view class="typing-dot"></view>
-            <view class="typing-dot"></view>
-            <text class="typing-text">正在生成</text>
-          </view>
-          <view class="message-actions">
-            <view class="action-button danger" bindtap="onStopTap">停止生成</view>
+      <view wx:if="{{generating}}" id="generating-anchor" class="message-item from-ai generating-message">
+        <view class="ai-avatar">AI</view>
+        <view class="message-column">
+          <view class="speaker-name">做菜助手</view>
+          <view class="bubble generating-bubble">
+            <view class="typing-row">
+              <view class="typing-dot"></view>
+              <view class="typing-dot"></view>
+              <view class="typing-dot"></view>
+              <text class="typing-text">正在整理做法和用量…</text>
+            </view>
+            <view class="stop-button" bindtap="onStopTap">停止生成</view>
           </view>
         </view>
       </view>
+      <view class="message-bottom-space"></view>
     </scroll-view>
 
-    <view wx:if="{{hasAiError}}" class="fallback-strip">
-      <text>AI 暂时不可用</text>
-      <view class="fallback-button" bindtap="onFallbackTap">返回本地推荐</view>
+    <view wx:if="{{noAiKey}}" class="service-notice">
+      <text>未配置 AI Key，也可以继续使用基础推荐</text>
+      <view class="notice-link" bindtap="onFallbackTap">去看看</view>
     </view>
 
     <view class="input-bar">
-      <textarea
-        class="chat-input"
-        value="{{inputValue}}"
-        auto-height="true"
-        maxlength="500"
-        fixed="true"
-        placeholder="问问火候、替代、分量或下一步"
-        bindinput="onInput"
-      />
-      <button class="send-button" disabled="{{generating || !inputValue}}" bindtap="onSendTap">发送</button>
+      <view class="input-shell">
+        <textarea
+          class="chat-input"
+          value="{{inputValue}}"
+          auto-height="true"
+          maxlength="500"
+          fixed="true"
+          adjust-position="true"
+          cursor-spacing="20"
+          confirm-type="send"
+          placeholder="问问做法、替代食材、用量或下一步…"
+          bindinput="onInput"
+          bindconfirm="onSendTap"
+          bindkeyboardheightchange="onKeyboardHeightChange"
+        />
+      </view>
+      <button class="send-button" disabled="{{generating || !canSend}}" bindtap="onSendTap">
+        <text>{{generating ? '生成中' : '发送'}}</text>
+        <text wx:if="{{!generating}}" class="send-arrow">↑</text>
+      </button>
     </view>
   </block>
 </view>

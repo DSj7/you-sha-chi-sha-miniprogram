@@ -1,210 +1,174 @@
 <view class="profile-page">
   <loading-state
     wx:if="{{loading}}"
-    title="正在读取我的信息"
-    description="整理收藏、历史和个性化偏好"
+    title="正在整理我的厨房"
+    description="读取收藏、历史、库存和个性化偏好"
   />
 
   <error-state
     wx:elif="{{errorMessage}}"
     title="我的页面加载失败"
-    description="{{errorMessage}}"
+    description="暂时没能整理好个人数据。"
+    reason="{{errorMessage}} 可能是本地数据读取失败。"
     action-text="重试"
     bind:actiontap="onRetry"
   />
 
   <block wx:else>
-    <view class="profile-card card">
-      <view class="avatar">{{profile.avatarText}}</view>
-      <view class="profile-main">
-        <view class="nickname">{{profile.nickname}}</view>
-        <view class="slogan">{{profile.slogan}}</view>
-        <view class="sync-text">{{syncText}}</view>
+    <view class="profile-hero">
+      <view class="profile-card">
+        <view class="avatar">{{profile.avatarText}}</view>
+        <view class="profile-main">
+          <view class="nickname">{{profile.nickname}}</view>
+          <view class="slogan">{{profile.slogan}}</view>
+          <view class="sync-pill">{{syncText}}</view>
+        </view>
       </view>
     </view>
 
-    <view class="stats-grid">
-      <view class="stat-card card">
-        <view class="stat-value">{{favoriteCount}}</view>
-        <view class="stat-label">收藏菜谱</view>
-      </view>
-      <view class="stat-card card">
-        <view class="stat-value">{{historyCount}}</view>
-        <view class="stat-label">浏览历史</view>
-      </view>
-      <view class="stat-card card">
-        <view class="stat-value">{{selectedCount}}</view>
-        <view class="stat-label">已选食材</view>
-      </view>
-    </view>
-
-    <view class="preference-card card">
-      <view class="section-head compact">
-        <view>
-          <view class="section-title">个性化推荐设置</view>
-          <view class="section-extra">过敏会硬过滤，AI 不能绕过</view>
-        </view>
-        <button class="save-button" loading="{{saving}}" bindtap="onSaveProfile">保存</button>
+    <view class="content-sheet">
+      <view class="section-heading">
+        <view class="section-title">我的内容</view>
+        <view class="section-extra">常用内容集中管理</view>
       </view>
 
-      <view class="form-group">
-        <view class="form-label">喜欢的口味</view>
-        <view class="chip-grid">
-          <view
-            wx:for="{{tasteOptions}}"
-            wx:key="id"
-            class="chip {{item.selected ? 'chip-active' : ''}}"
-            data-id="{{item.id}}"
-            bindtap="onTasteTap"
-          >{{item.label}}</view>
-        </view>
-      </view>
-
-      <view class="form-group">
-        <view class="form-label">不喜欢的食材</view>
-        <input
-          class="text-input"
-          value="{{dislikedText}}"
-          maxlength="240"
-          placeholder="例如：香菜、洋葱、肥肉"
-          bindinput="onDislikedInput"
-        />
-      </view>
-
-      <view class="form-group">
-        <view class="form-label danger-label">过敏信息</view>
-        <view class="chip-grid">
-          <view
-            wx:for="{{allergenOptions}}"
-            wx:key="id"
-            class="chip danger-chip {{item.selected ? 'danger-active' : ''}}"
-            data-id="{{item.id}}"
-            bindtap="onAllergenTap"
-          >{{item.label}}</view>
-        </view>
-      </view>
-
-      <view class="form-group">
-        <view class="form-label">饮食方式</view>
-        <view class="chip-grid">
-          <view
-            wx:for="{{dietOptions}}"
-            wx:key="id"
-            class="chip {{item.selected ? 'chip-active' : ''}}"
-            data-id="{{item.id}}"
-            bindtap="onDietTap"
-          >{{item.label}}</view>
-        </view>
-      </view>
-
-      <view class="setting-list">
-        <view class="setting-row">
-          <view>
-            <view class="setting-label">最大烹饪时间</view>
-            <view class="setting-hint">超过该时间的菜谱会被筛掉</view>
+      <view class="content-grid">
+        <view class="content-entry favorite-entry" bindtap="goToFavorites">
+          <view class="entry-icon">♥</view>
+          <view class="entry-copy">
+            <view class="entry-title">我的收藏</view>
+            <view class="entry-meta">{{favoriteCount}} 道菜谱</view>
           </view>
-          <picker mode="selector" range="{{timeLabels}}" value="{{selectedTimeIndex}}" bindchange="onTimeChange">
-            <view class="picker-value">{{timeLabels[selectedTimeIndex]}} ›</view>
-          </picker>
+          <view class="entry-arrow">›</view>
         </view>
-        <view class="divider"></view>
-        <view class="setting-row">
-          <view>
-            <view class="setting-label">最大难度</view>
-            <view class="setting-hint">不会推荐更难的菜谱</view>
+        <view class="content-entry history-entry" bindtap="goToHistory">
+          <view class="entry-icon">↻</view>
+          <view class="entry-copy">
+            <view class="entry-title">浏览历史</view>
+            <view class="entry-meta">{{historyCount}} 条记录</view>
           </view>
-          <picker mode="selector" range="{{difficultyLabels}}" value="{{selectedDifficultyIndex}}" bindchange="onDifficultyChange">
-            <view class="picker-value">{{difficultyLabels[selectedDifficultyIndex]}} ›</view>
-          </picker>
+          <view class="entry-arrow">›</view>
         </view>
-        <view class="divider"></view>
-        <view class="setting-row">
-          <view>
-            <view class="setting-label">家庭人数</view>
-            <view class="setting-hint">优先推荐份量更接近的菜</view>
+        <view class="content-entry pantry-entry" bindtap="goToPantry">
+          <view class="entry-icon">冰箱</view>
+          <view class="entry-copy">
+            <view class="entry-title">冰箱库存</view>
+            <view class="entry-meta">{{selectedCount > 0 ? selectedCount + ' 种食材' : '还没有食材'}}</view>
           </view>
-          <view class="stepper">
-            <button class="stepper-button" bindtap="onDecreaseFamilySize">-</button>
-            <text class="stepper-value">{{familySize}} 人</text>
-            <button class="stepper-button" bindtap="onIncreaseFamilySize">+</button>
+          <view class="entry-arrow">›</view>
+        </view>
+      </view>
+
+      <view class="section-heading preference-heading">
+        <view class="section-title">偏好与安全</view>
+        <view class="section-extra">用于个性化推荐</view>
+      </view>
+
+      <view class="shortcut-card card">
+        <view class="shortcut-row" bindtap="goToPreferences">
+          <view class="shortcut-icon taste-icon">口味</view>
+          <view class="shortcut-copy">
+            <view class="shortcut-title">口味偏好</view>
+            <view class="shortcut-desc">喜欢的口味、饮食方式与忌口</view>
+          </view>
+          <view class="entry-arrow">›</view>
+        </view>
+        <view class="shortcut-divider"></view>
+        <view class="shortcut-row" bindtap="goToPreferences">
+          <view class="shortcut-icon allergy-icon">过敏</view>
+          <view class="shortcut-copy">
+            <view class="shortcut-title">过敏信息</view>
+            <view class="shortcut-desc">推荐时严格过滤已选过敏原</view>
+          </view>
+          <view class="entry-arrow">›</view>
+        </view>
+      </view>
+
+      <view class="ai-card card">
+        <view class="ai-mark">AI</view>
+        <view class="ai-copy">
+          <view class="ai-title-row">
+            <view class="ai-title">AI 设置</view>
+            <view class="ai-status {{aiReady ? 'ai-ready' : 'ai-local'}}">{{aiReady ? '已配置' : '未配置'}}</view>
+          </view>
+          <view class="ai-status-text">{{aiStatusText}}</view>
+          <view class="ai-hint">{{aiStatusHint}}</view>
+        </view>
+      </view>
+
+      <view id="preference-settings" class="preference-card card">
+        <view class="section-head compact">
+          <view class="section-copy">
+            <view class="section-title">个性化推荐设置</view>
+            <view class="section-extra">过敏信息会优先于其他偏好</view>
+          </view>
+          <view class="section-action">
+            <button class="save-button" loading="{{saving}}" bindtap="onSaveProfile">保存</button>
           </view>
         </view>
-      </view>
 
-      <view class="form-group">
-        <view class="form-label">可用厨具</view>
-        <view class="chip-grid">
-          <view
-            wx:for="{{toolOptions}}"
-            wx:key="id"
-            class="chip {{item.selected ? 'chip-active' : ''}}"
-            data-id="{{item.id}}"
-            bindtap="onToolTap"
-          >{{item.label}}</view>
+        <view class="form-group first-group">
+          <view class="form-label">喜欢的口味</view>
+          <view class="chip-grid">
+            <view wx:for="{{tasteOptions}}" wx:key="id" class="chip {{item.selected ? 'chip-active' : ''}}" data-id="{{item.id}}" bindtap="onTasteTap">{{item.label}}</view>
+          </view>
+        </view>
+
+        <view class="form-group">
+          <view class="form-label">不喜欢的食材</view>
+          <input class="text-input" value="{{dislikedText}}" maxlength="240" placeholder="例如：香菜、洋葱、肥肉" bindinput="onDislikedInput" />
+        </view>
+
+        <view class="form-group allergy-group">
+          <view class="form-label danger-label">过敏信息</view>
+          <view class="form-helper">请选择需要严格避开的食物</view>
+          <view class="chip-grid">
+            <view wx:for="{{allergenOptions}}" wx:key="id" class="chip danger-chip {{item.selected ? 'danger-active' : ''}}" data-id="{{item.id}}" bindtap="onAllergenTap">{{item.label}}</view>
+          </view>
+        </view>
+
+        <view class="form-group">
+          <view class="form-label">饮食方式</view>
+          <view class="chip-grid">
+            <view wx:for="{{dietOptions}}" wx:key="id" class="chip {{item.selected ? 'chip-active' : ''}}" data-id="{{item.id}}" bindtap="onDietTap">{{item.label}}</view>
+          </view>
+        </view>
+
+        <view class="setting-list">
+          <view class="setting-row">
+            <view class="setting-copy"><view class="setting-label">最大烹饪时间</view><view class="setting-hint">超过该时间的菜谱会被筛掉</view></view>
+            <picker class="setting-control" mode="selector" range="{{timeLabels}}" value="{{selectedTimeIndex}}" bindchange="onTimeChange"><view class="picker-value">{{timeLabels[selectedTimeIndex]}} ›</view></picker>
+          </view>
+          <view class="divider"></view>
+          <view class="setting-row">
+            <view class="setting-copy"><view class="setting-label">最大难度</view><view class="setting-hint">不会推荐更难的菜谱</view></view>
+            <picker class="setting-control" mode="selector" range="{{difficultyLabels}}" value="{{selectedDifficultyIndex}}" bindchange="onDifficultyChange"><view class="picker-value">{{difficultyLabels[selectedDifficultyIndex]}} ›</view></picker>
+          </view>
+          <view class="divider"></view>
+          <view class="setting-row">
+            <view class="setting-copy"><view class="setting-label">家庭人数</view><view class="setting-hint">优先推荐份量更接近的菜</view></view>
+            <view class="stepper setting-control"><view class="stepper-button" bindtap="onDecreaseFamilySize">-</view><text class="stepper-value">{{familySize}} 人</text><view class="stepper-button" bindtap="onIncreaseFamilySize">+</view></view>
+          </view>
+        </view>
+
+        <view class="form-group">
+          <view class="form-label">可用厨具</view>
+          <view class="chip-grid"><view wx:for="{{toolOptions}}" wx:key="id" class="chip {{item.selected ? 'chip-active' : ''}}" data-id="{{item.id}}" bindtap="onToolTap">{{item.label}}</view></view>
+        </view>
+
+        <view class="form-group">
+          <view class="form-label">常用食材</view>
+          <view class="chip-grid"><view wx:for="{{commonIngredientOptions}}" wx:key="id" class="chip {{item.selected ? 'chip-active' : ''}}" data-id="{{item.id}}" bindtap="onCommonIngredientTap">{{item.label}}</view></view>
         </view>
       </view>
 
-      <view class="form-group">
-        <view class="form-label">常用食材</view>
-        <view class="chip-grid">
-          <view
-            wx:for="{{commonIngredientOptions}}"
-            wx:key="id"
-            class="chip {{item.selected ? 'chip-active' : ''}}"
-            data-id="{{item.id}}"
-            bindtap="onCommonIngredientTap"
-          >{{item.label}}</view>
+      <view class="maintenance-card card" bindtap="onClearCache">
+        <view class="maintenance-copy">
+          <view class="maintenance-title">清除本地数据</view>
+          <view class="maintenance-desc">清除食材、收藏和浏览历史</view>
         </view>
+        <view class="entry-arrow">›</view>
       </view>
-    </view>
-
-    <view class="menu-card card">
-      <view class="menu-row" bindtap="goToFavorites">
-        <view class="menu-icon">♥</view>
-        <view class="menu-title">我的收藏</view>
-        <view class="menu-extra">{{favoriteCount}} 道 ›</view>
-      </view>
-      <view class="menu-row" bindtap="onHistoryEntryTap">
-        <view class="menu-icon">↻</view>
-        <view class="menu-title">浏览历史</view>
-        <view class="menu-extra">{{historyCount}} 条 ›</view>
-      </view>
-      <view class="menu-row" bindtap="onClearCache">
-        <view class="menu-icon">×</view>
-        <view class="menu-title">清除缓存</view>
-        <view class="menu-extra">食材、收藏、历史</view>
-      </view>
-    </view>
-
-    <view class="section-head">
-      <view class="section-title">最近浏览</view>
-      <view class="section-extra">最多保留 50 条</view>
-    </view>
-
-    <empty-state
-      wx:if="{{historyEmpty}}"
-      title="还没有浏览历史"
-      description="打开菜谱详情后，会自动记录在这里。"
-      action-text="去榜单看看"
-      bind:actiontap="goToRanking"
-    />
-
-    <view wx:else class="history-list">
-      <recipe-card
-        wx:for="{{historyRecipes}}"
-        wx:key="id"
-        recipe-id="{{item.id}}"
-        name="{{item.name}}"
-        description="{{item.description}}"
-        cover-image="{{item.coverImage}}"
-        time-text="{{item.timeText}}"
-        difficulty-text="{{item.difficultyText}}"
-        score-text="{{item.scoreText}}"
-        cooked-text="{{item.cookedText}}"
-        reason="{{item.reason}}"
-        compact="{{true}}"
-        bind:taprecipe="onRecipeTap"
-      />
     </view>
   </block>
 </view>

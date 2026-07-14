@@ -1,4 +1,3 @@
-import { getRecipesByIds } from '../../services/recipe.service'
 import { getCommonIngredients } from '../../services/ingredient.service'
 import { readSelectedIngredientIds } from '../../stores/ingredient.store'
 import {
@@ -11,9 +10,9 @@ import {
   type LocalUserProfile
 } from '../../stores/user.store'
 import {
-  toRecipeCardView,
-  type RecipeCardView
-} from '../../utils/recipe-card-view'
+  getAiMode,
+  hasCloudAiRuntime
+} from '../../utils/ai-config'
 import type { RecipeDifficulty } from '../../models/recipe'
 
 interface SelectOption {
@@ -30,8 +29,9 @@ interface ProfilePageData {
   favoriteCount: number
   historyCount: number
   selectedCount: number
-  historyRecipes: RecipeCardView[]
-  historyEmpty: boolean
+  aiStatusText: string
+  aiStatusHint: string
+  aiReady: boolean
   tasteOptions: SelectOption[]
   allergenOptions: SelectOption[]
   dietOptions: SelectOption[]
@@ -139,10 +139,6 @@ function parseListText(value: string): string[] {
   )).slice(0, 30)
 }
 
-function getRecipeId(event: { detail?: { recipeId?: string } }): string {
-  return event.detail && event.detail.recipeId ? event.detail.recipeId : ''
-}
-
 function getDatasetId(event: { currentTarget?: { dataset?: { id?: string } } }): string {
   return event.currentTarget?.dataset?.id || ''
 }
@@ -186,8 +182,9 @@ Page({
     favoriteCount: 0,
     historyCount: 0,
     selectedCount: 0,
-    historyRecipes: [],
-    historyEmpty: true,
+    aiStatusText: '正在检查',
+    aiStatusHint: '检查云端 AI 运行环境',
+    aiReady: false,
     tasteOptions: buildOptions(TASTE_OPTIONS, []),
     allergenOptions: buildOptions(ALLERGEN_OPTIONS, []),
     dietOptions: buildOptions(DIET_OPTIONS, []),
@@ -209,7 +206,9 @@ Page({
   },
 
   onShow(this: ProfilePageInstance) {
-    this.loadProfile()
+    if (!this.data.loading) {
+      this.loadProfile()
+    }
   },
 
   async loadProfile(this: ProfilePageInstance) {
@@ -226,7 +225,6 @@ Page({
         readSelectedIngredientIds(),
         getCommonIngredients(24)
       ])
-      const historyRecipes = await getRecipesByIds(historyIds.slice(0, 8))
       const commonOptions = commonIngredients.map((ingredient) => ({
         id: ingredient.id,
         label: ingredient.name,
@@ -239,10 +237,11 @@ Page({
         favoriteCount: favoriteIds.length,
         historyCount: historyIds.length,
         selectedCount: selectedIds.length,
-        historyRecipes: historyRecipes.map((recipe) => toRecipeCardView(recipe, {
-          reason: '最近打开过这道菜谱。'
-        })),
-        historyEmpty: historyRecipes.length === 0,
+        aiReady: getAiMode() === 'cloud' && hasCloudAiRuntime(),
+        aiStatusText: getAiMode() === 'cloud' && hasCloudAiRuntime() ? '云端 AI 已启用' : '云端 AI 未配置',
+        aiStatusHint: getAiMode() === 'cloud' && hasCloudAiRuntime()
+          ? '推荐和对话将使用云端 AI 服务'
+          : '当前使用本地能力，可稍后配置云端服务',
         tasteOptions: buildOptions(TASTE_OPTIONS, profile.tasteTags),
         allergenOptions: buildOptions(ALLERGEN_OPTIONS, profile.allergenTags),
         dietOptions: buildOptions(DIET_OPTIONS, profile.dietTypes),
@@ -345,16 +344,30 @@ Page({
     })
   },
 
-  goToRanking() {
-    wx.switchTab({
-      url: '/pages/ranking/index'
+  goToHistory() {
+    wx.navigateTo({
+      url: '/pages/history/index'
     })
   },
 
-  onHistoryEntryTap() {
-    wx.showToast({
-      title: '下方展示最近浏览',
-      icon: 'none'
+  goToPantry() {
+    wx.navigateTo({
+      url: '/pages/pantry/index'
+    })
+  },
+
+  goToPreferences() {
+    (wx as unknown as {
+      pageScrollTo(options: { selector: string, duration: number }): void
+    }).pageScrollTo({
+      selector: '#preference-settings',
+      duration: 300
+    })
+  },
+
+  goToRanking() {
+    wx.switchTab({
+      url: '/pages/ranking/index'
     })
   },
 
@@ -369,17 +382,5 @@ Page({
 
   onRetry(this: ProfilePageInstance) {
     this.loadProfile()
-  },
-
-  onRecipeTap(event: { detail?: { recipeId?: string } }) {
-    const recipeId = getRecipeId(event)
-
-    if (!recipeId) {
-      return
-    }
-
-    wx.navigateTo({
-      url: `/pages/recipe-detail/index?recipeId=${recipeId}`
-    })
   }
 })

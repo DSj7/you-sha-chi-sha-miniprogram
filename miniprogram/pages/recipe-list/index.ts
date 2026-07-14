@@ -515,6 +515,10 @@ Page({
     })
   },
 
+  goToRanking() {
+    wx.switchTab({ url: '/pages/ranking/index' })
+  },
+
   async onReselect() {
     await clearSelectedIngredientIds()
     wx.navigateTo({

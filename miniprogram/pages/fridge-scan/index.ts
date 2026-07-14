@@ -11,6 +11,7 @@ import {
   writeSelectedIngredientIds
 } from '../../stores/ingredient.store'
 import { normalizeIngredientName } from '../../utils/normalize-ingredient'
+import { resolveFailureFeedback } from '../../utils/status-feedback'
 
 type ScanStep = 'empty' | 'preview' | 'uploading' | 'recognizing' | 'ready' | 'error'
 type ImageSource = 'camera' | 'album'
@@ -39,6 +40,8 @@ interface FridgeScanPageData {
   cloudFileId: string
   progressText: string
   errorMessage: string
+  errorTitle: string
+  errorReason: string
   emptyMessage: string
   fallbackMessage: string
   results: RecognizedResultView[]
@@ -48,6 +51,7 @@ interface FridgeScanPageData {
   pendingConfirmCount: number
   unknownCount: number
   canConfirm: boolean
+  imageReady: boolean
 }
 
 interface FridgeScanPageInstance {
@@ -59,6 +63,7 @@ interface FridgeScanPageInstance {
   setData(data: Partial<FridgeScanPageData>): void
   loadIngredients(): Promise<void>
   pickImage(source: ImageSource): Promise<void>
+  startRecognition(): Promise<void>
   prepareImage(filePath: string, originalSize?: number): Promise<{ filePath: string; size: number }>
   uploadAndRecognize(filePath: string): Promise<void>
   renderRecognizedResults(items: RecognizedIngredient[]): void
@@ -176,8 +181,16 @@ function normalizeAiError(response: ApiResponse<RecognizedIngredient[]>): string
     return 'AI 请求超时，请稍后重试，或先手动选择食材。'
   }
 
-  if (response.error === 'AI_UNAVAILABLE' || response.error === 'AUTH_REQUIRED') {
+  if (response.error === 'CLOUD_UNAVAILABLE' || response.error === 'AI_UNAVAILABLE' || response.error === 'AUTH_REQUIRED') {
     return '云环境或 AI 服务暂不可用，请检查云环境配置，或先手动选择食材。'
+  }
+
+  if (response.error === 'NETWORK_ERROR') {
+    return '网络连接异常，请检查网络后重试，或先手动选择食材。'
+  }
+
+  if (response.error === 'AI_KEY_MISSING') {
+    return '服务端还没有配置 AI Key，暂时无法识别图片。'
   }
 
   if (response.error === 'INVALID_INPUT') {
@@ -212,6 +225,8 @@ Page({
     cloudFileId: '',
     progressText: '',
     errorMessage: '',
+    errorTitle: '图片识别失败',
+    errorReason: '',
     emptyMessage: '',
     fallbackMessage: '',
     results: [],
@@ -220,7 +235,8 @@ Page({
     selectedCount: 0,
     pendingConfirmCount: 0,
     unknownCount: 0,
-    canConfirm: false
+    canConfirm: false,
+    imageReady: false
   },
 
   onLoad(this: FridgeScanPageInstance) {
@@ -289,6 +305,7 @@ Page({
         return
       }
 
+      this.preparedImagePath = ''
       this.setData({
         step: 'preview',
         busy: true,
@@ -303,36 +320,57 @@ Page({
         selectedCount: 0,
         pendingConfirmCount: 0,
         unknownCount: 0,
-        canConfirm: false
+        canConfirm: false,
+        imageReady: false
       })
 
       const preparedImage = await this.prepareImage(file.tempFilePath, file.size)
       this.preparedImagePath = preparedImage.filePath
       this.setData({
+        step: 'preview',
+        busy: false,
         imagePath: preparedImage.filePath,
         imageSizeText: formatBytes(preparedImage.size),
-        progressText: '图片已压缩，准备上传'
+        progressText: '',
+        imageReady: true
       })
-
-      await this.uploadAndRecognize(preparedImage.filePath)
     } catch (error) {
       if (isCancelError(error)) {
-        this.setData({ busy: false, progressText: '' })
         return
       }
 
       const message = isPermissionError(error)
         ? sourcePermissionMessage(source)
         : getErrorText(error) || '图片选择失败，请重试。'
+      const feedback = resolveFailureFeedback('imageRecognitionFailed', '', message)
 
       this.setData({
         step: this.data.imagePath ? 'error' : 'empty',
         busy: false,
         progressText: '',
+        errorTitle: feedback.title,
         errorMessage: message,
-        fallbackMessage: '云环境或 AI 暂不可用时，可以先手动选择食材。'
+        errorReason: feedback.reason,
+        fallbackMessage: '也可以先手动选择食材，不影响获取推荐。',
+        imageReady: Boolean(this.preparedImagePath)
       })
     }
+  },
+
+  async startRecognition(this: FridgeScanPageInstance) {
+    if (this.data.busy) {
+      return
+    }
+
+    if (!this.preparedImagePath) {
+      wx.showToast({
+        title: '请先拍照或选择图片',
+        icon: 'none'
+      })
+      return
+    }
+
+    await this.uploadAndRecognize(this.preparedImagePath)
   },
 
   async prepareImage(
@@ -390,11 +428,14 @@ Page({
 
   async uploadAndRecognize(this: FridgeScanPageInstance, filePath: string) {
     if (!hasCloudStorageRuntime()) {
+      const feedback = resolveFailureFeedback('imageRecognitionFailed', 'CLOUD_UNAVAILABLE')
       this.setData({
         step: 'error',
         busy: false,
         progressText: '',
-        errorMessage: '云环境未配置，暂时无法上传图片。',
+        errorTitle: feedback.title,
+        errorMessage: feedback.description,
+        errorReason: feedback.reason,
         fallbackMessage: '可以先手动选择食材，稍后配置云环境后再使用拍照识别。'
       })
       return
@@ -431,11 +472,14 @@ Page({
       })
 
       if (!response.ok) {
+        const feedback = resolveFailureFeedback('imageRecognitionFailed', response.error, response.message)
         this.setData({
           step: 'error',
           busy: false,
           progressText: '',
+          errorTitle: feedback.title,
           errorMessage: normalizeAiError(response),
+          errorReason: feedback.reason,
           fallbackMessage: '可以先手动选择食材，不影响继续获取推荐。'
         })
         return
@@ -443,11 +487,15 @@ Page({
 
       this.renderRecognizedResults(response.data)
     } catch (error) {
+      const message = normalizeUploadError(error)
+      const feedback = resolveFailureFeedback('imageRecognitionFailed', '', message)
       this.setData({
         step: 'error',
         busy: false,
         progressText: '',
-        errorMessage: normalizeUploadError(error),
+        errorTitle: feedback.title,
+        errorMessage: message,
+        errorReason: feedback.reason,
         fallbackMessage: '可以先手动选择食材，不影响继续获取推荐。'
       })
     }
@@ -478,6 +526,7 @@ Page({
 
         return acc
       }, [])
+      .sort((left, right) => right.confidence - left.confidence)
 
     const allUnknown = views.length > 0 && views.every((item) => item.unknown)
 
@@ -743,7 +792,16 @@ Page({
       return
     }
 
-    this.uploadAndRecognize(this.preparedImagePath)
+    this.startRecognition()
+  },
+
+  onErrorPrimaryTap(this: FridgeScanPageInstance) {
+    if (this.data.imageReady) {
+      this.startRecognition()
+      return
+    }
+
+    this.pickImage('album')
   },
 
   onManualSelect() {

@@ -8,7 +8,15 @@ Component({
       type: String,
       value: ''
     },
+    reason: {
+      type: String,
+      value: ''
+    },
     actionText: {
+      type: String,
+      value: ''
+    },
+    secondaryActionText: {
       type: String,
       value: ''
     }
@@ -17,6 +25,9 @@ Component({
   methods: {
     onActionTap() {
       this.triggerEvent('actiontap')
+    },
+    onSecondaryActionTap() {
+      this.triggerEvent('secondaryactiontap')
     }
   }
 })

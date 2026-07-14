@@ -1,0 +1,17 @@
+<view class="history-page">
+  <view class="page-hero">
+    <view class="hero-kicker">我的足迹</view>
+    <view class="hero-title">浏览历史</view>
+    <view class="hero-subtitle">看过的菜谱都收在这里，方便继续挑选。</view>
+    <view wx:if="{{!loading && !errorMessage}}" class="count-pill">共 {{count}} 条记录</view>
+  </view>
+
+  <view class="page-content">
+    <loading-state wx:if="{{loading}}" title="正在整理浏览历史" description="马上就能看到最近打开的菜谱" />
+    <error-state wx:elif="{{errorMessage}}" title="历史加载失败" description="暂时没能读取浏览历史。" reason="{{errorMessage}} 可能是本地数据读取失败。" action-text="重试" bind:actiontap="onRetry" />
+    <empty-state wx:elif="{{empty}}" title="还没有浏览历史" description="打开过的菜谱会自动记录在这里。" reason="你目前还没有浏览过菜谱详情。" action-text="查看热门菜谱" bind:actiontap="goToRanking" />
+    <view wx:else class="recipe-list">
+      <recipe-card wx:for="{{recipes}}" wx:key="id" recipe-id="{{item.id}}" name="{{item.name}}" description="{{item.description}}" cover-image="{{item.coverImage}}" time-text="{{item.timeText}}" difficulty-text="{{item.difficultyText}}" score-text="{{item.scoreText}}" cooked-text="{{item.cookedText}}" reason="{{item.reason}}" compact="{{true}}" bind:taprecipe="onRecipeTap" />
+    </view>
+  </view>
+</view>

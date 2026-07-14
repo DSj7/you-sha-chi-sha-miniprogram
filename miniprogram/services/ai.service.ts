@@ -28,6 +28,28 @@ const DEFAULT_RECOGNIZE_TIMEOUT_MS = 30000
 const DEFAULT_CHAT_TIMEOUT_MS = 45000
 const DEFAULT_RECOMMEND_TIMEOUT_MS = 30000
 
+function requestFailure(error: unknown): { error: string; message: string } {
+  const message = error instanceof Error
+    ? error.message
+    : error && typeof error === 'object' && typeof (error as { errMsg?: unknown }).errMsg === 'string'
+      ? (error as { errMsg: string }).errMsg
+      : String(error || '')
+
+  if (message === 'AI_TIMEOUT') {
+    return { error: 'AI_TIMEOUT', message: 'AI cloud function request timed out' }
+  }
+
+  if (/network|request:fail|socket|dns|网络|断网/i.test(message)) {
+    return { error: 'NETWORK_ERROR', message: message || 'network request failed' }
+  }
+
+  if (/cloud|function|env|云函数|云环境|not initialized/i.test(message)) {
+    return { error: 'CLOUD_UNAVAILABLE', message: message || 'cloud function unavailable' }
+  }
+
+  return { error: 'AI_UNAVAILABLE', message: message || 'AI request failed' }
+}
+
 interface RecognizeIngredientsInput {
   imageFileId?: string
   text?: string
@@ -318,7 +340,7 @@ async function getCloudRecommendations(input: AiRecommendationServiceInput): Pro
   if (!hasCloudAiRuntime()) {
     return {
       ok: false,
-      error: 'AI_UNAVAILABLE',
+      error: 'CLOUD_UNAVAILABLE',
       message: 'wx.cloud.callFunction is not available'
     }
   }
@@ -359,16 +381,9 @@ async function getCloudRecommendations(input: AiRecommendationServiceInput): Pro
 
     return normalizeCloudData(response.result)
   } catch (error) {
-    const code = error instanceof Error && error.message === 'AI_TIMEOUT'
-      ? 'AI_TIMEOUT'
-      : 'AI_UNAVAILABLE'
-
     return {
       ok: false,
-      error: code,
-      message: code === 'AI_TIMEOUT'
-        ? 'AI cloud function request timed out'
-        : 'AI cloud function request failed'
+      ...requestFailure(error)
     }
   }
 }
@@ -387,7 +402,7 @@ export async function recognizeIngredients(
   if (!hasCloudAiRuntime()) {
     return {
       ok: false,
-      error: 'AI_UNAVAILABLE',
+      error: 'CLOUD_UNAVAILABLE',
       message: 'wx.cloud.callFunction is not available'
     }
   }
@@ -416,16 +431,9 @@ export async function recognizeIngredients(
 
     return normalizeRecognizedIngredients(response.result)
   } catch (error) {
-    const code = error instanceof Error && error.message === 'AI_TIMEOUT'
-      ? 'AI_TIMEOUT'
-      : 'AI_UNAVAILABLE'
-
     return {
       ok: false,
-      error: code,
-      message: code === 'AI_TIMEOUT'
-        ? 'AI cloud function request timed out'
-        : 'AI cloud function request failed'
+      ...requestFailure(error)
     }
   }
 }
@@ -446,7 +454,7 @@ export async function chatWithCookingAssistant(
   if (!hasCloudAiRuntime()) {
     return {
       ok: false,
-      error: 'AI_UNAVAILABLE',
+      error: 'CLOUD_UNAVAILABLE',
       message: 'wx.cloud.callFunction is not available'
     }
   }
@@ -474,16 +482,9 @@ export async function chatWithCookingAssistant(
 
     return normalizeChatResponse(response.result)
   } catch (error) {
-    const code = error instanceof Error && error.message === 'AI_TIMEOUT'
-      ? 'AI_TIMEOUT'
-      : 'AI_UNAVAILABLE'
-
     return {
       ok: false,
-      error: code,
-      message: code === 'AI_TIMEOUT'
-        ? 'AI cloud function request timed out'
-        : 'AI cloud function request failed'
+      ...requestFailure(error)
     }
   }
 }

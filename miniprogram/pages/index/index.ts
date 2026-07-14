@@ -71,15 +71,13 @@ interface IndexPageInstance {
   onSearchTap(): Promise<void>
   updateRecipeSection(selectedIngredientIds: string[], options?: { loading?: boolean }): Promise<HomeRecipeView[]>
   goToFridgeScan(): void
-  goToGeneratedRecipe(): void
+  goToAiRecommend(): void
   goToIngredients(): void
-  goToRecipeList(): void
-  goToRanking(): void
-  goToFavorites(): void
+  goToHotRecipe(): void
 }
 
 const DEFAULT_RECIPE_COVER = '/assets/images/recipe-placeholder.png'
-const HOME_RECIPE_LIMIT = 8
+const HOME_RECIPE_LIMIT = 6
 
 function getHomeLayoutMetrics(): Pick<HomePageData, 'statusBarHeight' | 'navBarHeight' | 'capsuleReserveWidth'> {
   const systemInfo = wx.getSystemInfoSync()
@@ -145,7 +143,7 @@ function toRecipeView(item: RecipeRecommendation): HomeRecipeView {
 
 function buildSelectedSummaryText(names: string[]): string {
   if (names.length === 0) {
-    return '选择家中已有食材，为你智能推荐'
+    return '选择家里已有食材，AI 会推荐能做的菜'
   }
 
   return `已选 ${names.length} 种：${names.join('、')}`
@@ -185,7 +183,7 @@ Page({
     query: '',
     selectedIngredientIds: [],
     selectedIngredientNames: [],
-    selectedSummaryText: '选择家中已有食材，为你智能推荐',
+    selectedSummaryText: '选择家里已有食材，AI 会推荐能做的菜',
     commonIngredients: [],
     recipes: [],
     recipeEmpty: false,
@@ -270,7 +268,7 @@ Page({
         recipeEmpty: false,
         recipeStatus: 'loading',
         recipeErrorMessage: '',
-        recipeSectionTitle: selectedIngredientIds.length > 0 ? '为你推荐' : '热门菜谱'
+        recipeSectionTitle: selectedIngredientIds.length > 0 ? 'AI 推荐' : '热门菜谱'
       })
     }
 
@@ -282,11 +280,11 @@ Page({
       ])
       const preference = toRecommendationPreferences(profile, recentRecipeIds)
       const recommendations = query
-        ? await searchRecipes(query, selectedIngredientIds, 12, preference)
+        ? await searchRecipes(query, selectedIngredientIds, HOME_RECIPE_LIMIT, preference)
         : selectedIngredientIds.length > 0
           ? await getRecommendedRecipes(selectedIngredientIds, preference).then((items) => items.slice(0, HOME_RECIPE_LIMIT))
           : await getPopularRecipes(HOME_RECIPE_LIMIT, preference)
-      const recipeViews = recommendations.map(toRecipeView)
+      const recipeViews = recommendations.slice(0, HOME_RECIPE_LIMIT).map(toRecipeView)
       const hasSelection = selectedIngredientIds.length > 0
 
       this.setData({
@@ -296,7 +294,7 @@ Page({
           ? hasSelection ? 'success' : 'initial'
           : 'empty',
         recipeErrorMessage: '',
-        recipeSectionTitle: hasSelection ? '为你推荐' : '热门菜谱',
+        recipeSectionTitle: hasSelection ? 'AI 推荐' : '热门菜谱',
         emptyMessage: hasSelection
           ? '可以减少一种食材，或查看热门菜谱。'
           : '当前暂无热门菜谱，请稍后重试。'
@@ -309,7 +307,7 @@ Page({
         recipeEmpty: true,
         recipeStatus: 'error',
         recipeErrorMessage: '推荐结果加载失败，请重试。',
-        recipeSectionTitle: selectedIngredientIds.length > 0 ? '为你推荐' : '热门菜谱'
+        recipeSectionTitle: selectedIngredientIds.length > 0 ? 'AI 推荐' : '热门菜谱'
       })
 
       return []
@@ -417,27 +415,24 @@ Page({
     })
   },
 
-  goToGeneratedRecipe() {
+  goToAiRecommend() {
     wx.navigateTo({
-      url: '/pages/generated-recipe/index'
+      url: '/pages/ai-recommend/index'
     })
   },
 
-  goToRecipeList() {
-    wx.navigateTo({
-      url: '/pages/recipe-list/index'
-    })
-  },
+  goToHotRecipe(this: IndexPageInstance) {
+    const firstRecipe = this.data.recipes[0]
+    if (!firstRecipe) {
+      wx.showToast({
+        title: '暂无热门菜谱',
+        icon: 'none'
+      })
+      return
+    }
 
-  goToRanking() {
-    wx.switchTab({
-      url: '/pages/ranking/index'
-    })
-  },
-
-  goToFavorites() {
     wx.navigateTo({
-      url: '/pages/favorites/index'
+      url: `/pages/recipe-detail/index?recipeId=${firstRecipe.id}`
     })
   },
 
@@ -454,23 +449,13 @@ Page({
       return
     }
 
-    if (action === 'generated-recipe') {
-      this.goToGeneratedRecipe()
+    if (action === 'ai-recommend') {
+      this.goToAiRecommend()
       return
     }
 
-    if (action === 'recipe-list') {
-      this.goToRecipeList()
-      return
-    }
-
-    if (action === 'ranking') {
-      this.goToRanking()
-      return
-    }
-
-    if (action === 'favorites') {
-      this.goToFavorites()
+    if (action === 'hot-recipe') {
+      this.goToHotRecipe()
     }
   },
 

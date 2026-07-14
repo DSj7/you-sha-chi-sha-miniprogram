@@ -1,6 +1,7 @@
 :host {
   display: block;
   min-width: 0;
+  height: 108rpx;
 }
 
 .ingredient-card {
@@ -8,54 +9,66 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  height: 92rpx;
+  height: 108rpx;
   box-sizing: border-box;
-  padding: 0 52rpx 0 18rpx;
-  border: 2rpx solid transparent;
-  border-radius: var(--radius-pill);
+  padding: 0 58rpx 0 18rpx;
+  border: 2rpx solid #f0e3d5;
+  border-radius: 20rpx;
   background: #ffffff;
-  box-shadow: 0 10rpx 26rpx rgba(116, 78, 43, 0.08);
+  box-shadow: 0 8rpx 20rpx rgba(116, 78, 43, 0.07);
 }
 
 .ingredient-selected {
-  border-color: #ef8a3a;
-  background: #fff3e4;
+  border-color: #f47b20;
+  background: #fff0dc;
+  box-shadow: 0 10rpx 22rpx rgba(244, 123, 32, 0.16);
 }
 
 .ingredient-icon {
   flex: 0 0 auto;
-  width: 54rpx;
-  height: 54rpx;
+  width: 60rpx;
+  height: 60rpx;
   margin-right: 14rpx;
-  border-radius: 50%;
-  background: #fff5e8;
-  font-size: 34rpx;
-  line-height: 54rpx;
+  border-radius: 18rpx;
+  background: #fff6e8;
+  font-size: 36rpx;
+  line-height: 60rpx;
   text-align: center;
+}
+
+.ingredient-selected .ingredient-icon {
+  background: #ffffff;
 }
 
 .ingredient-name {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
-  color: var(--color-text);
+  color: #2f241d;
   font-size: 28rpx;
-  font-weight: 700;
+  font-weight: 800;
+  line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ingredient-selected .ingredient-name {
+  color: #c94f0d;
 }
 
 .select-dot {
   position: absolute;
   right: 16rpx;
   top: 50%;
-  width: 42rpx;
-  height: 42rpx;
-  margin-top: -21rpx;
-  border: 2rpx solid #eadfce;
+  width: 40rpx;
+  height: 40rpx;
+  margin-top: -20rpx;
+  border: 2rpx solid #e3d6c8;
   border-radius: 50%;
-  color: #9a9189;
-  font-size: 31rpx;
-  line-height: 38rpx;
+  color: #a29486;
+  font-size: 30rpx;
+  font-weight: 700;
+  line-height: 36rpx;
   text-align: center;
 }
 
@@ -64,6 +77,6 @@
   background: #f47b20;
   color: #ffffff;
   font-size: 26rpx;
-  font-weight: 800;
-  line-height: 42rpx;
+  font-weight: 900;
+  line-height: 40rpx;
 }

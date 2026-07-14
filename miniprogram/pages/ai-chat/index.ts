@@ -5,7 +5,8 @@ import { chatWithCookingAssistant } from '../../services/ai.service'
 import { getIngredientsByIds } from '../../services/ingredient.service'
 import { getRecipeById } from '../../services/recipe.service'
 import { readSelectedIngredientIds } from '../../stores/ingredient.store'
-import { isFavoriteRecipe, readUserProfile, toggleFavoriteRecipe } from '../../stores/user.store'
+import { readUserProfile, toggleFavoriteRecipe } from '../../stores/user.store'
+import { resolveFailureFeedback } from '../../utils/status-feedback'
 
 type ChatMessageType = 'welcome' | 'user' | 'assistant' | 'recipe-card' | 'substitution' | 'error'
 
@@ -19,6 +20,7 @@ interface ChatMessageView {
   suggestions?: string[]
   favorited?: boolean
   canRegenerate?: boolean
+  sections?: string[]
 }
 
 interface RecipeCardMessage {
@@ -48,6 +50,12 @@ interface AiChatPageData {
   inputValue: string
   messages: ChatMessageView[]
   quickQuestions: QuickQuestion[]
+  visibleQuickQuestions: QuickQuestion[]
+  showAllQuickQuestions: boolean
+  canSend: boolean
+  scrollTarget: string
+  noAiKey: boolean
+  keyboardOpen: boolean
   selectedIngredientText: string
   currentRecipeName: string
   currentStepText: string
@@ -55,6 +63,8 @@ interface AiChatPageData {
   tasteOptions: ContextChip[]
   toolOptions: ContextChip[]
   hasAiError: boolean
+  aiErrorTitle: string
+  aiErrorReason: string
 }
 
 interface AiChatPageInstance {
@@ -65,6 +75,7 @@ interface AiChatPageInstance {
   conversationSummary: string
   lastUserQuestion: string
   requestSeq: number
+  loadOptions: Record<string, string | undefined>
   setData(data: Partial<AiChatPageData>): void
   initialize(options: Record<string, string | undefined>): Promise<void>
   sendQuestion(question: string, regenerate?: boolean): Promise<void>
@@ -80,13 +91,11 @@ const SUMMARY_TRIGGER_COUNT = 12
 
 const QUICK_QUESTIONS: QuickQuestion[] = [
   { text: '我现在能做什么？' },
-  { text: '没有蚝油怎么办？' },
-  { text: '这道菜怎么改成不辣？' },
-  { text: '两个人需要多少食材？' },
-  { text: '这一阶段用大火还是小火？' },
-  { text: '鸡翅需要腌多久？' },
-  { text: '下一步做什么？' },
-  { text: '只有空气炸锅能做吗？' }
+  { text: '这道菜怎么做？' },
+  { text: '没有这个食材怎么办？' },
+  { text: '可以做成不辣的吗？' },
+  { text: '两个人份量怎么调整？' },
+  { text: '下一步怎么做？' }
 ]
 
 const ALLERGY_OPTIONS = [
@@ -156,6 +165,43 @@ function compactText(value: string, maxLength: number): string {
   return text.length > maxLength ? `${text.slice(0, maxLength - 1)}…` : text
 }
 
+function splitMessageSections(value: string): string[] {
+  const sections = value
+    .split(/\n{2,}|\n(?=\s*(?:[-•]|\d+[.、]|第[一二三四五六七八九十\d]+步))/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+
+  return sections.length > 0 ? sections : [value]
+}
+
+function isMissingAiKey(error: string, message?: string): boolean {
+  return error === 'AI_KEY_MISSING' || /key.*(?:missing|not configured)/i.test(message || '')
+}
+
+function getAiErrorContent(error: string, message?: string): string {
+  if (isMissingAiKey(error, message)) {
+    return 'AI 服务还没有配置密钥，暂时无法生成回答。你仍然可以使用基础推荐，按当前食材查找能做的菜。'
+  }
+
+  if (error === 'AI_TIMEOUT') {
+    return '这次回答等得有点久，可能是网络拥挤。请重试一次，或先使用基础推荐。'
+  }
+
+  if (error === 'NETWORK_ERROR') {
+    return '网络连接异常，这次回答没有发送成功。请检查网络后重试，或先使用基础推荐。'
+  }
+
+  if (error === 'CLOUD_UNAVAILABLE') {
+    return '云函数暂时不可用，AI 助手无法回答。请稍后重试，或先使用基础推荐。'
+  }
+
+  if (error === 'AI_RATE_LIMIT') {
+    return '今天的 AI 使用次数已达到上限。你可以先使用基础推荐继续做菜。'
+  }
+
+  return 'AI 助手刚刚走神了，没有生成成功。请重试一次，或先使用基础推荐。'
+}
+
 function recipeToCard(recipe: Recipe): RecipeCardMessage {
   return {
     id: recipe.id,
@@ -198,6 +244,7 @@ Page({
   conversationSummary: '',
   lastUserQuestion: '',
   requestSeq: 0,
+  loadOptions: {},
 
   data: {
     loading: true,
@@ -207,16 +254,25 @@ Page({
     inputValue: '',
     messages: [],
     quickQuestions: QUICK_QUESTIONS,
+    visibleQuickQuestions: QUICK_QUESTIONS.slice(0, 3),
+    showAllQuickQuestions: false,
+    canSend: false,
+    scrollTarget: '',
+    noAiKey: false,
+    keyboardOpen: false,
     selectedIngredientText: '未选择食材',
     currentRecipeName: '未指定菜谱',
     currentStepText: '暂未选择步骤',
     allergyOptions: buildChips(ALLERGY_OPTIONS),
     tasteOptions: buildChips(TASTE_OPTIONS, ['less_spicy']),
     toolOptions: buildChips(TOOL_OPTIONS, ['炒锅']),
-    hasAiError: false
+    hasAiError: false,
+    aiErrorTitle: 'AI 聊天失败',
+    aiErrorReason: ''
   },
 
   onLoad(this: AiChatPageInstance, options: Record<string, string | undefined>) {
+    this.loadOptions = options
     this.initialize(options)
   },
 
@@ -290,15 +346,15 @@ Page({
 
   appendMessage(this: AiChatPageInstance, message: Omit<ChatMessageView, 'id' | 'timeText'>): string {
     const id = messageId(message.type)
+    const nextMessage = {
+      ...message,
+      id,
+      timeText: nowText(),
+      sections: message.sections || (message.role === 'assistant' ? splitMessageSections(message.content) : undefined)
+    }
     this.setData({
-      messages: [
-        ...this.data.messages,
-        {
-          ...message,
-          id,
-          timeText: nowText()
-        }
-      ]
+      messages: [...this.data.messages, nextMessage],
+      scrollTarget: id
     })
     return id
   },
@@ -404,13 +460,25 @@ Page({
 
     this.setData({
       inputValue: '',
+      canSend: false,
       generating: true,
       stopped: false,
-      hasAiError: false
+      hasAiError: false,
+      noAiKey: false,
+      scrollTarget: 'generating-anchor'
     })
 
     const aiMessages = this.buildAiMessages(trimmed)
-    const response = await chatWithCookingAssistant({ messages: aiMessages })
+    let response: Awaited<ReturnType<typeof chatWithCookingAssistant>>
+    try {
+      response = await chatWithCookingAssistant({ messages: aiMessages })
+    } catch (_error) {
+      response = {
+        ok: false,
+        error: 'AI_UNAVAILABLE',
+        message: 'AI request failed unexpectedly'
+      }
+    }
 
     if (this.requestSeq !== requestSeq || this.data.stopped) {
       this.setData({
@@ -420,15 +488,20 @@ Page({
     }
 
     if (!response.ok) {
+      const noAiKey = isMissingAiKey(response.error, response.message)
+      const feedback = resolveFailureFeedback('aiChatFailed', response.error, response.message)
       this.appendMessage({
         type: 'error',
         role: 'assistant',
-        content: 'AI 暂时不可用。可以先返回本地推荐，我会按已选食材给你找能做的菜。',
+        content: getAiErrorContent(response.error, response.message),
         canRegenerate: true
       })
       this.setData({
         generating: false,
-        hasAiError: true
+        hasAiError: true,
+        noAiKey,
+        aiErrorTitle: feedback.title,
+        aiErrorReason: feedback.reason
       })
       return
     }
@@ -462,8 +535,10 @@ Page({
   },
 
   onInput(event: { detail?: { value?: string } }) {
+    const value = event.detail && event.detail.value ? event.detail.value : ''
     this.setData({
-      inputValue: event.detail && event.detail.value ? event.detail.value : ''
+      inputValue: value,
+      canSend: value.trim().length > 0
     })
   },
 
@@ -474,6 +549,26 @@ Page({
   onQuickQuestionTap(this: AiChatPageInstance, event: { currentTarget?: { dataset?: { value?: string } } }) {
     const value = getDatasetValue(event, 'value')
     this.sendQuestion(value)
+  },
+
+  onToggleQuickQuestions(this: AiChatPageInstance) {
+    const showAllQuickQuestions = !this.data.showAllQuickQuestions
+    this.setData({
+      showAllQuickQuestions,
+      visibleQuickQuestions: showAllQuickQuestions ? QUICK_QUESTIONS : QUICK_QUESTIONS.slice(0, 3)
+    })
+  },
+
+  onKeyboardHeightChange(this: AiChatPageInstance, event: { detail?: { height?: number } }) {
+    const lastMessage = this.data.messages[this.data.messages.length - 1]
+    this.setData({
+      keyboardOpen: Boolean(event.detail && event.detail.height && event.detail.height > 0),
+      scrollTarget: this.data.generating ? 'generating-anchor' : lastMessage ? lastMessage.id : ''
+    })
+  },
+
+  onRetryInitialize(this: AiChatPageInstance) {
+    this.initialize(this.loadOptions)
   },
 
   onStopTap(this: AiChatPageInstance) {
@@ -554,8 +649,10 @@ Page({
 
   onFollowUpTap(this: AiChatPageInstance, event: { currentTarget?: { dataset?: { value?: string } } }) {
     const value = getDatasetValue(event, 'value')
+    const inputValue = value || '继续说说下一步'
     this.setData({
-      inputValue: value || '继续说说下一步'
+      inputValue,
+      canSend: inputValue.trim().length > 0
     })
   },
 
@@ -578,13 +675,11 @@ Page({
     this.buildLocalFallback()
   },
 
-  async onRecipeCardTap(this: AiChatPageInstance) {
+  onRecipeCardTap(this: AiChatPageInstance) {
     if (!this.currentRecipe) {
       return
     }
 
-    const favorite = await isFavoriteRecipe(this.currentRecipe.id)
-    void favorite
     wx.navigateTo({
       url: `/pages/recipe-detail/index?recipeId=${this.currentRecipe.id}`
     })

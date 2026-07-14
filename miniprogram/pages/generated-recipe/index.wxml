@@ -9,7 +9,11 @@
   </view>
 
   <view class="page-body">
-    <view wx:if="{{state === 'form'}}">
+    <view wx:if="{{state === 'loading'}}" class="state-wrap">
+      <loading-state title="正在读取食材和偏好" description="马上就能开始生成菜谱" />
+    </view>
+
+    <view wx:elif="{{state === 'form'}}">
       <view class="hero-card card">
         <view class="ai-mark">AI 生成</view>
         <view class="hero-title">把家里的食材，变成今晚的菜</view>
@@ -38,7 +42,14 @@
             />
           </view>
         </scroll-view>
-        <view wx:else class="empty-inline" bindtap="goToIngredients">还没有食材，点这里去选择</view>
+        <empty-state
+          wx:else
+          title="还没有选择食材"
+          description="先告诉我们家里有什么，才能生成菜谱。"
+          reason="当前食材清单是空的。"
+          action-text="手动选择食材"
+          bind:actiontap="goToIngredients"
+        />
       </view>
 
       <view class="form-card card">
@@ -82,11 +93,12 @@
 
       <view class="form-card card compact-card">
         <view class="setting-row">
-          <view>
+          <view class="setting-copy">
             <view class="setting-label">最大烹饪时间</view>
             <view class="setting-hint">包含准备和加热时间</view>
           </view>
           <picker
+            class="setting-control"
             mode="selector"
             range="{{timeLabels}}"
             value="{{selectedTimeIndex}}"
@@ -97,11 +109,12 @@
         </view>
         <view class="divider"></view>
         <view class="setting-row">
-          <view>
+          <view class="setting-copy">
             <view class="setting-label">最大难度</view>
             <view class="setting-hint">不会生成超过此难度的菜谱</view>
           </view>
           <picker
+            class="setting-control"
             mode="selector"
             range="{{difficultyLabels}}"
             value="{{selectedDifficultyIndex}}"
@@ -112,14 +125,14 @@
         </view>
         <view class="divider"></view>
         <view class="setting-row">
-          <view>
+          <view class="setting-copy">
             <view class="setting-label">用餐人数</view>
             <view class="setting-hint">食材用量会按人数换算</view>
           </view>
-          <view class="stepper">
-            <button class="stepper-button" bindtap="onDecreaseServings">−</button>
+          <view class="stepper setting-control">
+            <view class="stepper-button" bindtap="onDecreaseServings">−</view>
             <text class="stepper-value">{{servings}} 人</text>
-            <button class="stepper-button" bindtap="onIncreaseServings">＋</button>
+            <view class="stepper-button" bindtap="onIncreaseServings">＋</view>
           </view>
         </view>
       </view>
@@ -156,17 +169,19 @@
     </view>
 
     <view wx:elif="{{state === 'error'}}" class="state-wrap">
-      <view class="error-card card">
-        <view class="error-icon">!</view>
-        <view class="error-title">AI 生成失败</view>
-        <view class="error-desc">{{errorMessage}}</view>
-        <view wx:if="{{validationMessages.length > 0}}" class="issue-list">
-          <view wx:for="{{validationMessages}}" wx:key="*this" class="issue-item">• {{item}}</view>
-        </view>
-        <button class="primary-button error-action" bindtap="onRetry">重新生成</button>
-        <button class="secondary-button" bindtap="onBackToForm">返回修改条件</button>
-        <button class="text-button" bindtap="goToBasicRecommendations">先看基础推荐 ›</button>
+      <error-state
+        title="{{errorTitle}}"
+        description="{{errorMessage}}"
+        reason="{{errorReason}}"
+        action-text="重新生成"
+        secondary-action-text="使用基础推荐"
+        bind:actiontap="onRetry"
+        bind:secondaryactiontap="goToBasicRecommendations"
+      />
+      <view wx:if="{{validationMessages.length > 0}}" class="issue-list card">
+        <view wx:for="{{validationMessages}}" wx:key="*this" class="issue-item">• {{item}}</view>
       </view>
+      <button class="secondary-button" bindtap="onBackToForm">返回修改条件</button>
     </view>
 
     <view wx:elif="{{state === 'result'}}" class="result-wrap">

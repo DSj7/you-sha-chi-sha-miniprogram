@@ -11,6 +11,7 @@ import {
   toggleIngredientSelection
 } from '../../stores/ingredient.store'
 import { readUserProfile } from '../../stores/user.store'
+import { resolveFailureFeedback } from '../../utils/status-feedback'
 
 interface SelectOption {
   id: string
@@ -38,7 +39,7 @@ interface GeneratedRecipeView extends Omit<GeneratedRecipe, 'steps'> {
 
 interface GeneratedRecipePageData {
   statusBarHeight: number
-  state: 'form' | 'generating' | 'result' | 'error'
+  state: 'loading' | 'form' | 'generating' | 'result' | 'error'
   selectedIngredients: SelectedIngredientView[]
   selectedIngredientIds: string[]
   selectedCount: number
@@ -54,6 +55,8 @@ interface GeneratedRecipePageData {
   selectedDifficultyIndex: number
   servings: number
   errorMessage: string
+  errorTitle: string
+  errorReason: string
   validationMessages: string[]
   generatedRecipeId: string
   recipe: GeneratedRecipeView | null
@@ -205,6 +208,9 @@ function errorText(code: string): string {
   const messages: Record<string, string> = {
     AI_TIMEOUT: '生成时间有点久，请重试一次。',
     AI_RATE_LIMIT: '今天的 AI 生成次数已用完，可以先看基础推荐。',
+    AI_KEY_MISSING: '服务端还没有配置 AI Key，可以先使用基础推荐。',
+    CLOUD_UNAVAILABLE: '云函数暂时不可用，请稍后重试或先使用基础推荐。',
+    NETWORK_ERROR: '网络连接异常，请检查网络后重试。',
     AUTH_REQUIRED: '登录状态已失效，请重新进入小程序后重试。',
     INVALID_INPUT: '填写的信息不完整，请返回检查后重试。',
     AI_SCHEMA_INVALID: 'AI 返回的菜谱结构不完整，请重试。',
@@ -219,7 +225,7 @@ function errorText(code: string): string {
 Page({
   data: {
     statusBarHeight: 0,
-    state: 'form',
+    state: 'loading',
     selectedIngredients: [],
     selectedIngredientIds: [],
     selectedCount: 0,
@@ -235,6 +241,8 @@ Page({
     selectedDifficultyIndex: 1,
     servings: 2,
     errorMessage: '',
+    errorTitle: 'AI 生成菜谱失败',
+    errorReason: '',
     validationMessages: [],
     generatedRecipeId: '',
     recipe: null
@@ -265,6 +273,7 @@ Page({
       : -1
 
     this.setData({
+      state: 'form',
       selectedIngredientIds,
       selectedIngredients: selectedIngredients.map((item) => ({
         id: item.id,
@@ -392,9 +401,12 @@ Page({
     })
 
     if (!response.ok) {
+      const feedback = resolveFailureFeedback('aiRecipeFailed', response.error, response.message)
       this.setData({
         state: 'error',
+        errorTitle: feedback.title,
         errorMessage: errorText(response.error),
+        errorReason: feedback.reason,
         validationMessages: (response.validationIssues || []).slice(0, 3).map((item) => item.message)
       })
       return
@@ -415,6 +427,7 @@ Page({
     this.setData({
       state: 'form',
       errorMessage: '',
+      errorReason: '',
       validationMessages: []
     })
   }

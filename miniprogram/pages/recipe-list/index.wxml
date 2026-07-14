@@ -13,7 +13,8 @@
   <error-state
     wx:elif="{{errorMessage}}"
     title="获取失败"
-    description="{{errorMessage}}"
+    description="暂时没能获取推荐菜谱。"
+    reason="{{errorMessage}} 可能是网络不稳定或推荐服务繁忙。"
     action-text="重试"
     bind:actiontap="onRetry"
   />
@@ -22,15 +23,16 @@
     <empty-state
       wx:if="{{noSelected}}"
       title="还没有选择食材"
-      description="先选几种家里有的食材，再生成推荐。"
-      action-text="去选择食材"
+      description="先告诉我们家里有什么，才能为你匹配菜谱。"
+      reason="当前食材清单是空的。"
+      action-text="手动选择食材"
       bind:actiontap="goToIngredients"
     />
 
     <block wx:else>
       <view class="selected-card card">
         <view class="selected-head">
-          <view>
+          <view class="selected-title-block">
             <view class="section-title">已选择食材</view>
             <view class="selected-count">{{selectedCount}} 种食材</view>
           </view>
@@ -142,9 +144,12 @@
       <empty-state
         wx:if="{{noRecommendation}}"
         title="暂时没有推荐结果"
-        description="可以增加常用食材，或放宽时间、难度、过敏和不喜欢食材筛选。"
-        action-text="继续添加食材"
+        description="当前条件下没有合适的菜谱。"
+        reason="可以增加常用食材，或放宽时间、难度、过敏和不喜欢食材筛选。"
+        action-text="手动选择食材"
+        secondary-action-text="查看热门菜谱"
         bind:actiontap="goToIngredients"
+        bind:secondaryactiontap="goToRanking"
       />
 
       <view wx:else class="recipe-list">

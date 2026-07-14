@@ -6,16 +6,19 @@
   <view wx:elif="{{errorMessage}}" class="error-page">
     <error-state
       title="{{errorTitle}}"
-      description="{{errorMessage}}"
-      action-text="重试"
+      description="{{errorTitle === '菜谱不存在' ? '这份菜谱现在无法打开。' : '暂时没能读取菜谱详情。'}}"
+      reason="{{errorTitle === '菜谱不存在' ? '链接可能已失效，或菜谱已经下线。' : errorMessage}}"
+      action-text="{{errorTitle === '菜谱不存在' ? '返回首页' : '重试'}}"
+      secondary-action-text="查看热门菜谱"
       bind:actiontap="onRetry"
+      bind:secondaryactiontap="goToRanking"
     />
-    <button class="ghost-button" bindtap="goBack">返回</button>
   </view>
 
   <block wx:else>
     <view class="hero">
       <image class="hero-image" src="{{coverImage}}" mode="aspectFill" binderror="onImageError"></image>
+      <view wx:if="{{imageFailed}}" class="hero-placeholder">图片暂不可用</view>
       <view class="hero-mask"></view>
       <view class="status-holder" style="height: {{statusBarHeight}}px;"></view>
       <view
@@ -24,9 +27,7 @@
       >
         <view class="round-button" bindtap="goBack">‹</view>
         <view class="nav-title">菜谱详情</view>
-        <view class="round-button favorite-button {{isFavorite ? 'favorite-active' : ''}}" bindtap="onFavoriteTap">
-          {{isFavorite ? '♥' : '♡'}}
-        </view>
+        <view class="nav-spacer"></view>
       </view>
     </view>
 
@@ -42,7 +43,7 @@
           <view class="meta-item">
             <view class="meta-icon">⏱</view>
             <view class="meta-value">{{timeText}}</view>
-            <view class="meta-label">烹饪时间</view>
+            <view class="meta-label">时间</view>
           </view>
           <view class="meta-item">
             <view class="meta-icon">★</view>
@@ -57,13 +58,20 @@
         </view>
       </view>
 
+      <view class="ai-reason-card card">
+        <view class="ai-reason-label">AI 推荐理由</view>
+        <view class="ai-reason-text">{{aiReason}}</view>
+      </view>
+
       <view class="section-card card">
         <view class="section-head">
           <view class="section-title">食材清单</view>
-          <view class="section-extra">{{ingredientCount}} 种食材</view>
+          <view class="section-extra">已有 {{ownedIngredientCount}} · 缺 {{missingIngredientCount}}</view>
         </view>
-        <view class="ingredient-grid">
-          <view wx:for="{{ingredients}}" wx:key="id" class="ingredient-item {{item.owned ? 'owned' : 'missing'}}">
+
+        <view class="group-title owned-title">已有食材</view>
+        <view wx:if="{{ownedIngredientCount}}" class="ingredient-grid">
+          <view wx:for="{{ownedIngredients}}" wx:key="id" class="ingredient-item owned">
             <view class="ingredient-icon">{{item.icon}}</view>
             <view class="ingredient-info">
               <view class="ingredient-name">{{item.name}}</view>
@@ -72,56 +80,142 @@
             <view class="status-tag">{{item.statusText}}</view>
           </view>
         </view>
-      </view>
+        <view wx:else class="empty-line">还没有标记已有食材。</view>
 
-      <view class="section-card card">
-        <view class="section-head">
-          <view class="section-title">调味料</view>
-          <view class="section-extra">缺 {{missingSeasoningCount}} 种</view>
+        <view class="group-title missing-title">缺少食材</view>
+        <view wx:if="{{missingIngredientCount}}" class="ingredient-grid">
+          <view wx:for="{{missingIngredients}}" wx:key="id" class="ingredient-item missing">
+            <view class="ingredient-icon">{{item.icon}}</view>
+            <view class="ingredient-info">
+              <view class="ingredient-name">{{item.name}}</view>
+              <view class="ingredient-amount">{{item.amount}}</view>
+            </view>
+            <view class="status-tag">{{item.statusText}}</view>
+          </view>
         </view>
-        <view class="seasoning-list">
-          <view wx:for="{{seasonings}}" wx:key="id" class="seasoning-item {{item.owned ? 'owned' : 'missing'}}">
-            <text class="seasoning-icon">{{item.icon}}</text>
-            <text class="seasoning-name">{{item.name}}</text>
-            <text class="seasoning-amount">{{item.amount}}</text>
-            <text class="seasoning-status">{{item.statusText}}</text>
+        <view wx:else class="empty-line success">主食材已齐。</view>
+
+        <view wx:if="{{optionalIngredientCount}}" class="optional-strip">
+          <view class="optional-title">可选加料</view>
+          <view class="optional-row">
+            <view wx:for="{{optionalIngredients}}" wx:key="id" class="optional-chip">{{item.name}} {{item.amount}}</view>
+          </view>
+        </view>
+
+        <view class="seasoning-panel">
+          <view class="group-title">调味料</view>
+          <view class="seasoning-summary">已有 {{ownedSeasoningCount}} · 缺 {{missingSeasoningCount}}</view>
+          <view wx:if="{{ownedSeasoningCount}}" class="seasoning-list">
+            <view wx:for="{{ownedSeasonings}}" wx:key="id" class="seasoning-item owned">
+              <text class="seasoning-icon">{{item.icon}}</text>
+              <text class="seasoning-name">{{item.name}}</text>
+              <text class="seasoning-amount">{{item.amount}}</text>
+              <text class="seasoning-status">{{item.statusText}}</text>
+            </view>
+          </view>
+          <view wx:if="{{missingSeasoningCount}}" class="seasoning-list missing-seasonings">
+            <view wx:for="{{missingSeasonings}}" wx:key="id" class="seasoning-item missing">
+              <text class="seasoning-icon">{{item.icon}}</text>
+              <text class="seasoning-name">{{item.name}}</text>
+              <text class="seasoning-amount">{{item.amount}}</text>
+              <text class="seasoning-status">{{item.statusText}}</text>
+            </view>
           </view>
         </view>
       </view>
 
       <view class="section-card card">
         <view class="section-head">
-          <view class="section-title">步骤</view>
+          <view class="section-title">缺少食材和替代食材</view>
+          <view class="section-extra">{{hasAlternativeSuggestions ? '下锅前确认' : '已齐备'}}</view>
+        </view>
+        <view wx:if="{{hasAlternativeSuggestions}}" class="substitute-list">
+          <view wx:for="{{alternativeSuggestions}}" wx:key="id" class="substitute-item">
+            <view class="substitute-title">{{item.missingName}}</view>
+            <view class="substitute-arrow">→</view>
+            <view class="substitute-main">
+              <view class="substitute-name">{{item.substituteText}}</view>
+              <view class="substitute-note">{{item.note}}</view>
+            </view>
+          </view>
+        </view>
+        <view wx:else class="empty-line success">食材和调味都够，可以直接按步骤做。</view>
+      </view>
+
+      <view id="cooking-steps" class="section-card card">
+        <view class="section-head">
+          <view class="section-title">做菜步骤</view>
           <view class="section-extra">{{stepCount}} 步</view>
         </view>
         <view class="step-list">
-          <view wx:for="{{steps}}" wx:key="order" class="step-item">
+          <view
+            wx:for="{{steps}}"
+            wx:key="order"
+            class="step-item {{item.order === activeStepOrder ? 'active' : ''}}"
+            data-order="{{item.order}}"
+            bindtap="onStepTap"
+          >
             <view class="step-number">{{item.order}}</view>
             <view class="step-main">
-              <view class="step-text">{{item.text}}</view>
+              <view wx:for="{{item.instructions}}" wx:for-item="line" wx:key="*this" class="step-text">{{line}}</view>
               <view class="step-meta">
-                <text>火候：{{item.heatText}}</text>
-                <text wx:if="{{item.timerText}}" class="timer-pill" data-seconds="{{item.timerSeconds}}" bindtap="onTimerTap">
-                  计时 {{item.timerText}}
-                </text>
+                <text class="step-chip heat {{item.heatClass}}">火候 {{item.heatText}}</text>
+                <text
+                  wx:if="{{item.timerText}}"
+                  class="step-chip timer"
+                  data-seconds="{{item.timerSeconds}}"
+                  catchtap="onTimerTap"
+                >计时 {{item.timerText}}</text>
               </view>
-              <view wx:if="{{item.tips}}" class="tips">小贴士：{{item.tips}}</view>
+              <view wx:if="{{item.tips}}" class="tips">提示：{{item.tips}}</view>
             </view>
-            <image class="step-image" src="{{item.image}}" mode="aspectFill" binderror="onStepImageError"></image>
           </view>
         </view>
       </view>
 
       <view class="section-card card">
         <view class="section-head">
-          <view class="section-title">需要厨具</view>
+          <view class="section-title">火候提示</view>
         </view>
-        <view class="tool-row">
-          <view wx:for="{{requiredTools}}" wx:key="*this" class="tool-chip">{{item}}</view>
+        <view class="tip-list">
+          <view wx:for="{{heatTips}}" wx:key="id" class="tip-item">
+            <view class="tip-tag heat-tag">{{item.stepText}} · {{item.labelText}}</view>
+            <view class="tip-text">{{item.detailText}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="section-card card">
+        <view class="section-head">
+          <view class="section-title">计时提示</view>
+        </view>
+        <view class="tip-list">
+          <view
+            wx:for="{{timerTips}}"
+            wx:key="id"
+            class="tip-item"
+            data-seconds="{{item.seconds}}"
+            bindtap="onTimerTap"
+          >
+            <view class="tip-tag timer-tag">{{item.stepText}} · {{item.labelText}}</view>
+            <view class="tip-text">{{item.detailText}}</view>
+          </view>
         </view>
       </view>
     </view>
 
-    <bottom-action-bar button-text="开始做菜" bind:actiontap="onStartCooking" />
+    <view class="bottom-cook-bar">
+      <button class="bar-button favorite {{isFavorite ? 'active' : ''}}" bindtap="onFavoriteTap">
+        <text class="bar-icon">{{isFavorite ? '♥' : '♡'}}</text>
+        <text>{{isFavorite ? '已收藏' : '收藏'}}</text>
+      </button>
+      <button class="bar-button ai" bindtap="onAskAiTap">
+        <text class="bar-icon">AI</text>
+        <text>问 AI</text>
+      </button>
+      <button class="start-cooking-button {{cookingStarted ? 'active' : ''}}" bindtap="onStartCooking">
+        {{cookingStarted ? '继续做菜' : '开始做菜'}}
+      </button>
+    </view>
   </block>
 </view>

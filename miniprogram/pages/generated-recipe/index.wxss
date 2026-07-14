@@ -1,6 +1,6 @@
 .generated-page {
   min-height: 100vh;
-  background: #fff7ea;
+  background: var(--color-background);
 }
 
 .top-nav {
@@ -231,12 +231,29 @@
 
 .setting-row {
   min-height: 112rpx;
+  gap: 24rpx;
+  padding: 18rpx 0;
+}
+
+.setting-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.setting-control {
+  flex: 0 0 auto;
 }
 
 .setting-label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
   color: #3b2c22;
   font-size: 27rpx;
   font-weight: 750;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .picker-value {
@@ -255,14 +272,18 @@
 .stepper {
   display: flex;
   align-items: center;
-  gap: 12rpx;
+  justify-content: flex-end;
+  gap: 14rpx;
+  min-width: 218rpx;
 }
 
 .stepper-button {
+  display: flex;
+  flex: 0 0 58rpx;
+  align-items: center;
+  justify-content: center;
   width: 58rpx;
   height: 58rpx;
-  margin: 0;
-  padding: 0;
   border-radius: 50%;
   background: #fff0dc;
   color: #e2691d;
@@ -271,7 +292,6 @@
   line-height: 58rpx;
 }
 
-.stepper-button::after,
 .primary-button::after,
 .secondary-button::after,
 .text-button::after {

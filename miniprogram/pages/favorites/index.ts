@@ -12,6 +12,7 @@ interface FavoritesPageData {
   loading: boolean
   errorMessage: string
   empty: boolean
+  count: number
   recipes: RecipeCardView[]
 }
 
@@ -30,6 +31,7 @@ Page({
     loading: true,
     errorMessage: '',
     empty: false,
+    count: 0,
     recipes: []
   },
 
@@ -56,6 +58,7 @@ Page({
       this.setData({
         loading: false,
         empty: recipes.length === 0,
+        count: recipes.length,
         recipes: recipes.map((recipe) => toRecipeCardView(recipe, {
           reason: '已加入收藏，适合下次快速打开。'
         }))
@@ -65,6 +68,7 @@ Page({
         loading: false,
         errorMessage: '收藏数据读取失败，请重试。',
         recipes: [],
+        count: 0,
         empty: false
       })
     }

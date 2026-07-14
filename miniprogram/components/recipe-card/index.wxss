@@ -8,7 +8,9 @@
   display: flex;
   overflow: hidden;
   min-height: 248rpx;
-  background: #ffffff;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
 }
 
 .recipe-card {
@@ -25,8 +27,8 @@
   flex-direction: column;
   height: 404rpx;
   min-height: 0;
-  border-radius: 24rpx;
-  box-shadow: 0 8rpx 24rpx rgba(116, 78, 43, 0.08);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
 }
 
 .cover-wrap {
@@ -49,7 +51,7 @@
   width: 100%;
   height: 184rpx;
   min-height: 0;
-  border-radius: 24rpx 24rpx 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 .recipe-cover {
@@ -78,7 +80,7 @@
 .match-badge {
   left: auto;
   right: 14rpx;
-  background: rgba(244, 123, 32, 0.9);
+  background: rgba(244, 123, 32, 0.92);
 }
 
 .recipe-card-tile .rank-badge,
@@ -145,9 +147,9 @@
   height: 50rpx;
   margin: 0;
   padding: 0 16rpx;
-  border-radius: var(--radius-pill);
-  background: #fff0dc;
-  color: #e0671c;
+  border-radius: var(--button-radius);
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
   font-size: 22rpx;
   line-height: 50rpx;
 }
@@ -211,7 +213,7 @@
   height: 6rpx;
   margin: 0 10rpx;
   border-radius: 50%;
-  background: #dbcdbd;
+  background: var(--color-border);
 }
 
 .recipe-card-tile .dot {
@@ -220,7 +222,7 @@
 }
 
 .score {
-  color: #f26a21;
+  color: var(--color-primary);
   font-weight: 800;
 }
 
@@ -235,20 +237,20 @@
   height: 40rpx;
   padding: 0 12rpx;
   border-radius: var(--radius-pill);
-  background: #eff9ef;
-  color: #3f9a57;
+  background: var(--color-success-light);
+  color: var(--color-success);
   font-size: 20rpx;
   line-height: 40rpx;
 }
 
 .stat-chip.warn {
-  background: #fff0dc;
-  color: #e0671c;
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
 }
 
 .stat-chip.soft {
-  background: #fff7ef;
-  color: #9d7557;
+  background: var(--color-primary-soft);
+  color: var(--color-text-secondary);
 }
 
 .reason {
