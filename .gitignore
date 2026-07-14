@@ -14,6 +14,14 @@ tmp/
 .tmp-*
 devtools-window.png
 
+# Local usability QA artifacts (keep locally, exclude from release commits)
+docs/phone-*.png
+docs/preview-*.png
+docs/real-*.png
+docs/wechat-devtools-preview.png
+docs/window-list.txt
+docs/qa-artifacts/
+
 # Environment and secrets
 .env
 .env.*
