@@ -3,12 +3,17 @@
     <view class="status-holder" style="height: {{statusBarHeight}}px;"></view>
     <view class="nav-row">
       <view class="back-button" bindtap="goBack">‹</view>
-      <view class="nav-title">选择食材</view>
       <view class="nav-spacer"></view>
     </view>
   </view>
 
   <view class="sheet">
+    <view class="page-heading">
+      <view class="eyebrow">CHEF'S PREP TABLE</view>
+      <view class="heading-title">选择你现有的食材</view>
+      <view class="heading-subtitle">从这些食材中，寻找今日灵感</view>
+    </view>
+
     <view class="search-area">
       <search-bar
         value="{{query}}"
@@ -22,16 +27,29 @@
     <loading-state
       wx:if="{{loading}}"
       title="正在整理食材"
-      description="马上就能开始选择"
+      description="食材清单即将呈现"
+    />
+
+    <error-state
+      wx:elif="{{dataEmpty}}"
+      title="食材清单还在准备"
+      description="稍后再试，或先返回浏览今日菜单。"
+      reason="这次没有读取到可选食材。"
+      action-text="重新尝试"
+      secondary-action-text="返回首页"
+      bind:actiontap="onRetry"
+      bind:secondaryactiontap="goBack"
     />
 
     <error-state
       wx:elif="{{errorMessage}}"
-      title="加载失败"
-      description="暂时没能读取食材列表。"
-      reason="{{errorMessage}} 可能是本地数据读取失败。"
-      action-text="重试"
+      title="食材清单暂时没有呈现"
+      description="稍后再试，我们会重新整理你的准备台。"
+      reason="这次读取没有完成。"
+      action-text="重新尝试"
+      secondary-action-text="返回首页"
       bind:actiontap="onRetry"
+      bind:secondaryactiontap="goBack"
     />
 
     <block wx:else>
@@ -45,7 +63,6 @@
               data-id="{{item.id}}"
               bindtap="onCategoryTap"
             >
-              <text class="category-icon">{{item.icon}}</text>
               <text class="category-name">{{item.name}}</text>
             </view>
           </view>
@@ -63,11 +80,9 @@
             </view>
             <empty-state
               wx:if="{{noResult}}"
-              title="没有找到相关食材"
-              description="当前关键词没有匹配到食材。"
-              reason="可能是名称或别名不同，可以换个更短的关键词。"
-              action-text="清除搜索"
+              preset="ingredientSearchEmpty"
               bind:actiontap="onClearSearch"
+              bind:secondaryactiontap="onBrowseAllIngredients"
             />
             <view wx:else class="ingredient-grid">
               <ingredient-card
@@ -76,6 +91,7 @@
                 ingredient-id="{{item.id}}"
                 name="{{item.name}}"
                 icon="{{item.icon}}"
+                image="{{item.image}}"
                 selected="{{item.selected}}"
                 bind:cardtap="onIngredientTap"
               />
@@ -83,40 +99,21 @@
           </view>
 
           <block wx:else>
-            <view wx:if="{{recentIngredients.length > 0}}" class="panel-section">
-              <view class="section-head">
-                <view>
-                  <view class="section-title">最近使用</view>
-                  <view class="section-subtitle">常选食材放在前面，点一下就加入</view>
-                </view>
-              </view>
-              <scroll-view class="recent-scroll" scroll-x enhanced show-scrollbar="{{false}}">
-                <view class="recent-row">
-                  <ingredient-chip
-                    wx:for="{{recentIngredients}}"
-                    wx:key="id"
-                    ingredient-id="{{item.id}}"
-                    name="{{item.name}}"
-                    icon="{{item.icon}}"
-                    selected="{{item.selected}}"
-                    bind:chiptap="onIngredientTap"
-                  />
-                </view>
-              </scroll-view>
-            </view>
-
             <view class="panel-section">
               <view class="section-head">
                 <view>
                   <view class="section-title">{{activeCategoryName}}</view>
-                  <view class="section-subtitle">已选、最近使用和常用食材会优先显示</view>
+                  <view class="section-subtitle">轻触卡片，放上你的食材准备台</view>
                 </view>
               </view>
               <empty-state
                 wx:if="{{noResult}}"
-                title="这个分类暂时没有食材"
-                description="换个分类看看，或者用搜索快速查找。"
-                reason="当前分类暂时没有可选食材。"
+                preset="ingredientSearchEmpty"
+                title="这一栏暂时没有食材"
+                description="换一个分类，或浏览完整食材清单。"
+                action-text="浏览全部食材"
+                bind:actiontap="onBrowseAllIngredients"
+                bind:secondaryactiontap="onBrowseAllIngredients"
               />
               <view wx:else class="ingredient-grid">
                 <ingredient-card
@@ -125,6 +122,7 @@
                   ingredient-id="{{item.id}}"
                   name="{{item.name}}"
                   icon="{{item.icon}}"
+                  image="{{item.image}}"
                   selected="{{item.selected}}"
                   bind:cardtap="onIngredientTap"
                 />
@@ -136,14 +134,14 @@
     </block>
   </view>
 
-  <view class="bottom-bar safe-bottom">
+  <view wx:if="{{!loading && !errorMessage && !dataEmpty}}" class="bottom-bar safe-bottom">
     <view class="selected-head">
       <view wx:if="{{selectedCount > 0}}" class="selected-summary">
         <text>已选 </text>
         <text class="selected-count">{{selectedCount}}</text>
         <text> 种食材</text>
       </view>
-      <view wx:else class="selected-summary muted">还没选食材</view>
+      <view wx:else class="selected-summary muted">已选食材</view>
       <button class="clear-button {{selectedCount === 0 ? 'clear-disabled' : ''}}" bindtap="onClearSelected">清空</button>
     </view>
 
@@ -163,8 +161,8 @@
         </view>
       </scroll-view>
 
-      <view wx:else class="select-tip">选几个食材，我来看看能做什么。</view>
+      <view wx:else class="select-tip">你的准备台还是空的，先选几样食材</view>
     </view>
-    <button class="action-button {{selectedCount === 0 ? 'action-disabled' : ''}}" bindtap="onConfirmSelection">查看能做什么</button>
+    <button class="action-button {{selectedCount === 0 ? 'action-disabled' : ''}}" bindtap="onConfirmSelection">查看推荐菜单</button>
   </view>
 </view>

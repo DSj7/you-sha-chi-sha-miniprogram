@@ -15,19 +15,19 @@
   max-width: 100%;
   box-sizing: border-box;
   padding: 0 var(--chip-padding-x);
-  border: 2rpx solid #efdfce;
+  border: 2rpx solid var(--color-border);
   border-radius: var(--radius-pill);
-  background: #ffffff;
-  color: #5d493b;
-  font-size: var(--font-sm);
+  background: var(--color-surface-warm);
+  color: var(--color-text-secondary);
+  font-size: var(--font-xs);
   white-space: nowrap;
 }
 
 .chip-selected {
-  border-color: #f47b20;
-  background: #fff0dc;
-  color: #c94f0d;
-  font-weight: 800;
+  border-color: var(--md-gold);
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  font-weight: 600;
 }
 
 .chip-icon {
@@ -45,7 +45,7 @@
 
 .remove-mark {
   flex: 0 0 auto;
-  color: #d96b2a;
+  color: var(--color-primary-dark);
   font-size: 28rpx;
-  font-weight: 900;
+  font-weight: 700;
 }

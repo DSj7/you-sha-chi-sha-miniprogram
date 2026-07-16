@@ -1,6 +1,6 @@
 <view class="search-bar">
   <view class="search-box">
-    <text class="search-icon">搜</text>
+    <view class="search-icon"><view class="search-lens"></view></view>
     <input
       class="search-input"
       value="{{value}}"

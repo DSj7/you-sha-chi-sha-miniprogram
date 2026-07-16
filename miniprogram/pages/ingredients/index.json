@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "食材",
+  "navigationBarTitleText": "选择你现有的食材",
   "navigationStyle": "custom",
   "usingComponents": {
     "search-bar": "/components/search-bar/index",

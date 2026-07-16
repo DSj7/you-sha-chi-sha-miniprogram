@@ -109,5 +109,11 @@ Page({
     wx.switchTab({
       url: '/pages/ranking/index'
     })
+  },
+
+  goHome() {
+    wx.switchTab({
+      url: '/pages/index/index'
+    })
   }
 })

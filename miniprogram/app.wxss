@@ -1,55 +1,6 @@
+@import "./styles/design-tokens.wxss";
+
 page {
-  --color-primary: #f47b20;
-  --color-primary-dark: #d96312;
-  --color-primary-light: #fff1df;
-  --color-primary-soft: #fff7ed;
-  --color-primary-pressed: #d85e14;
-  --color-background: #fff8ef;
-  --color-background-deep: #fff2e3;
-  --color-surface: #ffffff;
-  --color-surface-warm: #fffdf8;
-  --color-text: #2f241d;
-  --color-text-secondary: #8c7766;
-  --color-text-muted: #aa9684;
-  --color-border: #f1ddc4;
-  --color-border-soft: #f7eadb;
-  --color-danger: #d94f3d;
-  --color-danger-light: #fff0ed;
-  --color-success: #3f9a57;
-  --color-success-light: #eff9ef;
-  --radius-sm: 16rpx;
-  --radius-md: 24rpx;
-  --radius-lg: 32rpx;
-  --radius-xl: 40rpx;
-  --radius-pill: 999rpx;
-  --space-xs: 8rpx;
-  --space-sm: 16rpx;
-  --space-md: 24rpx;
-  --space-lg: 32rpx;
-  --space-xl: 48rpx;
-  --page-padding: 32rpx;
-  --card-padding: 28rpx;
-  --font-xs: 22rpx;
-  --font-sm: 24rpx;
-  --font-md: 28rpx;
-  --font-lg: 32rpx;
-  --font-xl: 42rpx;
-  --font-xxl: 48rpx;
-  --line-tight: 1.25;
-  --line-normal: 1.5;
-  --line-loose: 1.65;
-  --shadow-soft: 0 10rpx 30rpx rgba(116, 78, 43, 0.08);
-  --shadow-card: 0 12rpx 34rpx rgba(116, 78, 43, 0.09);
-  --shadow-float: 0 18rpx 42rpx rgba(116, 78, 43, 0.12);
-  --shadow-primary: 0 12rpx 26rpx rgba(244, 123, 32, 0.22);
-  --button-height: 88rpx;
-  --button-height-sm: 64rpx;
-  --button-padding-x: 28rpx;
-  --button-radius: var(--radius-pill);
-  --chip-height: 58rpx;
-  --chip-padding-x: 20rpx;
-  --bottom-bar-bg: rgba(255, 255, 255, 0.96);
-  --bottom-bar-shadow: 0 -10rpx 30rpx rgba(116, 78, 43, 0.08);
   background: var(--color-background);
   color: var(--color-text);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
@@ -82,13 +33,20 @@ button::after {
 }
 
 .safe-bottom {
+  min-height: constant(safe-area-inset-bottom);
+  min-height: env(safe-area-inset-bottom);
   padding-bottom: constant(safe-area-inset-bottom);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+.safe-bottom-space {
+  height: constant(safe-area-inset-bottom);
+  height: env(safe-area-inset-bottom);
+}
+
 .card {
   box-sizing: border-box;
-  border: 1rpx solid rgba(255, 255, 255, 0.8);
+  border: 1rpx solid var(--color-border-soft);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
@@ -97,7 +55,7 @@ button::after {
 .page-title {
   margin-bottom: var(--space-sm);
   font-size: var(--font-xl);
-  font-weight: 900;
+  font-weight: 700;
   line-height: var(--line-tight);
 }
 
@@ -110,7 +68,7 @@ button::after {
 .section-title {
   color: var(--color-text);
   font-size: var(--font-lg);
-  font-weight: 900;
+  font-weight: 600;
   line-height: var(--line-tight);
 }
 
@@ -126,10 +84,10 @@ button::after {
   height: var(--button-height);
   padding: 0 var(--button-padding-x);
   border-radius: var(--button-radius);
-  background: linear-gradient(135deg, #ff963d 0%, var(--color-primary) 52%, #ef641d 100%);
-  color: #ffffff;
+  background: var(--md-walnut);
+  color: var(--md-on-dark);
   font-size: var(--font-md);
-  font-weight: 900;
+  font-weight: 600;
   line-height: var(--button-height);
   text-align: center;
   box-shadow: var(--shadow-primary);
@@ -140,10 +98,10 @@ button::after {
   padding: 0 var(--button-padding-x);
   border: 2rpx solid var(--color-border);
   border-radius: var(--button-radius);
-  background: var(--color-primary-soft);
-  color: var(--color-primary-dark);
+  background: var(--color-surface-warm);
+  color: var(--md-walnut-soft);
   font-size: var(--font-md);
-  font-weight: 800;
+  font-weight: 600;
   line-height: calc(var(--button-height) - 4rpx);
   text-align: center;
 }
@@ -153,7 +111,7 @@ button::after {
   border-radius: var(--button-radius);
   background: transparent;
   color: var(--color-primary-dark);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .danger-button {
@@ -188,10 +146,10 @@ button[disabled] {
 .chip-active,
 .tag-active,
 .pill-active {
-  border-color: rgba(244, 123, 32, 0.42);
+  border-color: var(--md-gold);
   background: var(--color-primary-light);
   color: var(--color-primary-dark);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .bottom-fixed-bar {
@@ -213,6 +171,7 @@ button[disabled] {
   box-sizing: border-box;
   padding: var(--space-xl) var(--space-lg);
   border-radius: var(--radius-lg);
+  border: 1rpx solid var(--color-border-soft);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
   text-align: center;

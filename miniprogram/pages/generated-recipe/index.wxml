@@ -3,21 +3,21 @@
     <view style="height: {{statusBarHeight}}px;"></view>
     <view class="nav-row">
       <view class="back-button" bindtap="goBack">‹</view>
-      <view class="nav-title">AI 生成菜谱</view>
+      <view class="nav-title">私人菜单定制</view>
       <view class="nav-spacer"></view>
     </view>
   </view>
 
   <view class="page-body">
     <view wx:if="{{state === 'loading'}}" class="state-wrap">
-      <loading-state title="正在读取食材和偏好" description="马上就能开始生成菜谱" />
+      <loading-state title="正在了解食材与偏好" description="即将为你定制菜单" />
     </view>
 
     <view wx:elif="{{state === 'form'}}">
       <view class="hero-card card">
-        <view class="ai-mark">AI 生成</view>
-        <view class="hero-title">把家里的食材，变成今晚的菜</view>
-        <view class="hero-desc">告诉我口味、忌口和厨具，生成结果会经过安全与完整性校验。</view>
+        <view class="ai-mark">菜单定制</view>
+        <view class="hero-title">以现有食材，编排今日菜单</view>
+        <view class="hero-desc">提供口味、忌口与厨具信息，私人主厨将为你定制完整做法。</view>
       </view>
 
       <view class="form-card card">
@@ -44,11 +44,9 @@
         </scroll-view>
         <empty-state
           wx:else
-          title="还没有选择食材"
-          description="先告诉我们家里有什么，才能生成菜谱。"
-          reason="当前食材清单是空的。"
-          action-text="手动选择食材"
+          preset="noIngredientsSelected"
           bind:actiontap="goToIngredients"
+          bind:secondaryactiontap="goToBasicRecommendations"
         />
       </view>
 
@@ -151,30 +149,29 @@
         </view>
       </view>
 
-      <view class="generate-note">生成结果仅保存到 AI 菜谱记录，不会直接进入正式菜谱库。</view>
-      <button class="primary-button" bindtap="onGenerate">生成我的菜谱</button>
-      <button class="secondary-button" bindtap="goToBasicRecommendations">返回基础推荐</button>
+      <view class="generate-note">定制结果将保存至你的专属菜单。</view>
+      <button class="primary-button" bindtap="onGenerate">定制菜单</button>
+      <button class="secondary-button" bindtap="goToBasicRecommendations">查看主厨推荐</button>
     </view>
 
     <view wx:elif="{{state === 'generating'}}" class="state-wrap">
       <loading-state
-        title="正在生成并校验菜谱"
-        description="会检查过敏、食材、步骤、时间、厨具和危险操作，请稍等。"
+        title="正在定制菜单"
+        description="正在核对过敏信息、食材、步骤、时间与厨具。"
       />
       <view class="validation-list card">
-        <view>✓ 生成结构化菜谱</view>
-        <view>✓ 执行 8 项业务校验</view>
-        <view>✓ 通过后保存到 AI 菜谱记录</view>
+        <view>✓ 编排完整料理步骤</view>
+        <view>✓ 核对食材与烹饪安全</view>
+        <view>✓ 保存至专属菜单</view>
       </view>
     </view>
 
     <view wx:elif="{{state === 'error'}}" class="state-wrap">
       <error-state
+        preset="aiRecipeFailed"
         title="{{errorTitle}}"
         description="{{errorMessage}}"
         reason="{{errorReason}}"
-        action-text="重新生成"
-        secondary-action-text="使用基础推荐"
         bind:actiontap="onRetry"
         bind:secondaryactiontap="goToBasicRecommendations"
       />
@@ -187,8 +184,8 @@
     <view wx:elif="{{state === 'result'}}" class="result-wrap">
       <view class="result-hero card">
         <view class="result-topline">
-          <view class="ai-mark">AI 生成</view>
-          <view class="saved-mark">已安全校验并保存</view>
+          <view class="ai-mark">专属菜单</view>
+          <view class="saved-mark">已核对并保存</view>
         </view>
         <view class="recipe-title">{{recipe.title}}</view>
         <view class="recipe-description">{{recipe.description}}</view>
@@ -257,10 +254,10 @@
       </view>
 
       <view class="storage-note">
-        记录编号：{{generatedRecipeId}}。本菜谱保存在 generated_recipes，与正式菜谱库隔离。
+        菜单编号：{{generatedRecipeId}}。这份定制菜单已为你单独保存。
       </view>
-      <button class="primary-button" bindtap="onBackToForm">再生成一份</button>
-      <button class="secondary-button" bindtap="goToBasicRecommendations">查看基础推荐</button>
+      <button class="primary-button" bindtap="onBackToForm">再定制一份</button>
+      <button class="secondary-button" bindtap="goToBasicRecommendations">查看主厨推荐</button>
     </view>
   </view>
 </view>

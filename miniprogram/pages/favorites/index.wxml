@@ -10,25 +10,25 @@
     <loading-state
       wx:if="{{loading}}"
       title="正在读取收藏"
-      description="从本地存储中整理你的菜谱"
+      description="正在整理你的收藏菜单"
     />
 
     <error-state
       wx:elif="{{errorMessage}}"
-      title="收藏加载失败"
-      description="暂时没能读取收藏。"
-      reason="{{errorMessage}} 可能是本地数据读取失败。"
-      action-text="重试"
+      title="收藏菜单暂时没有呈现"
+      description="你的收藏仍然保留，稍后可以从这里继续。"
+      reason="这次读取没有完成。"
+      action-text="重新尝试"
+      secondary-action-text="返回首页"
       bind:actiontap="onRetry"
+      bind:secondaryactiontap="goHome"
     />
 
     <empty-state
       wx:elif="{{empty}}"
-      title="还没有收藏"
-      description="收藏喜欢的菜谱后，可以在这里快速找到。"
-      reason="你目前还没有收藏任何菜谱。"
-      action-text="查看热门菜谱"
+      preset="noFavorites"
       bind:actiontap="goToRanking"
+      bind:secondaryactiontap="goHome"
     />
 
     <view wx:else class="recipe-list">

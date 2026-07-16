@@ -2,7 +2,7 @@ Component({
   properties: {
     title: {
       type: String,
-      value: '加载中'
+      value: '正在为你准备'
     },
     description: {
       type: String,

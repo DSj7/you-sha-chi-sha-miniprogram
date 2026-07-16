@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "AI 生成菜谱",
+  "navigationBarTitleText": "私人菜单定制",
   "navigationStyle": "custom",
   "usingComponents": {
     "ingredient-chip": "/components/ingredient-chip/index",

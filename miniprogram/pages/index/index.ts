@@ -33,8 +33,10 @@ interface HomeRecipeView {
   description: string
   tag: string
   timeText: string
+  difficultyText: string
   scoreText: string
   matchRateText: string
+  curatedText: string
   reason: string
   coverImage: string
 }
@@ -77,6 +79,7 @@ interface IndexPageInstance {
 }
 
 const DEFAULT_RECIPE_COVER = '/assets/images/recipe-placeholder.png'
+const DEFAULT_POPULAR_RECIPE_ID = 'recipe_tomato_egg'
 const HOME_RECIPE_LIMIT = 6
 
 function getHomeLayoutMetrics(): Pick<HomePageData, 'statusBarHeight' | 'navBarHeight' | 'capsuleReserveWidth'> {
@@ -134,8 +137,14 @@ function toRecipeView(item: RecipeRecommendation): HomeRecipeView {
     description: recipe.description,
     tag: primaryTag,
     timeText: `${recipe.timeMinutes} 分钟`,
+    difficultyText: recipe.difficulty === 'easy'
+      ? '简单'
+      : recipe.difficulty === 'hard'
+        ? '进阶'
+        : '中等',
     scoreText: recipe.score.toFixed(1),
     matchRateText: hasSelected ? `匹配 ${item.matchRate}%` : '热门',
+    curatedText: hasSelected ? 'AI CURATED' : '今日灵感',
     reason: primaryTag,
     coverImage: recipe.image || DEFAULT_RECIPE_COVER
   }
@@ -143,7 +152,7 @@ function toRecipeView(item: RecipeRecommendation): HomeRecipeView {
 
 function buildSelectedSummaryText(names: string[]): string {
   if (names.length === 0) {
-    return '选择家里已有食材，AI 会推荐能做的菜'
+    return '选择现有食材，私人主厨将为你搭配菜单'
   }
 
   return `已选 ${names.length} 种：${names.join('、')}`
@@ -176,14 +185,14 @@ Page({
     capsuleReserveWidth: 112,
     loading: true,
     errorMessage: '',
-    emptyMessage: '换个关键词试试，或先选择家里现有食材。',
+    emptyMessage: '请更换关键词，或先选择现有食材。',
     recipeStatus: 'loading',
     recipeErrorMessage: '',
-    recipeSectionTitle: '热门菜谱',
+    recipeSectionTitle: '主厨推荐',
     query: '',
     selectedIngredientIds: [],
     selectedIngredientNames: [],
-    selectedSummaryText: '选择家里已有食材，AI 会推荐能做的菜',
+    selectedSummaryText: '选择现有食材，私人主厨将为你搭配菜单',
     commonIngredients: [],
     recipes: [],
     recipeEmpty: false,
@@ -226,10 +235,10 @@ Page({
         selectedSummaryText: buildSelectedSummaryText(selectedIngredientNames),
         commonIngredients: commonIngredients.map((ingredient) => toIngredientView(ingredient, selectedIngredientIds)),
         emptyMessage: this.data.query.trim()
-          ? '没有找到相关菜谱，可以换个菜名或食材试试。'
+          ? '未找到相关菜谱，请更换菜名或食材。'
           : selectedIngredientIds.length > 0
-            ? '可以减少一种食材，或查看热门菜谱。'
-            : '当前暂无热门菜谱，请稍后重试。',
+            ? '可以减少一种食材，或查看主厨推荐。'
+            : '主厨推荐暂未准备好，请稍后再试。',
         recipeEmpty: recipeViews.length === 0
       })
     } catch (_error) {
@@ -268,7 +277,7 @@ Page({
         recipeEmpty: false,
         recipeStatus: 'loading',
         recipeErrorMessage: '',
-        recipeSectionTitle: selectedIngredientIds.length > 0 ? 'AI 推荐' : '热门菜谱'
+        recipeSectionTitle: selectedIngredientIds.length > 0 ? 'AI 推荐' : '主厨推荐'
       })
     }
 
@@ -294,10 +303,10 @@ Page({
           ? hasSelection ? 'success' : 'initial'
           : 'empty',
         recipeErrorMessage: '',
-        recipeSectionTitle: hasSelection ? 'AI 推荐' : '热门菜谱',
+        recipeSectionTitle: hasSelection ? 'AI 推荐' : '主厨推荐',
         emptyMessage: hasSelection
-          ? '可以减少一种食材，或查看热门菜谱。'
-          : '当前暂无热门菜谱，请稍后重试。'
+          ? '可以减少一种食材，或查看主厨推荐。'
+          : '主厨推荐暂未准备好，请稍后再试。'
       })
 
       return recipeViews
@@ -307,7 +316,7 @@ Page({
         recipeEmpty: true,
         recipeStatus: 'error',
         recipeErrorMessage: '推荐结果加载失败，请重试。',
-        recipeSectionTitle: selectedIngredientIds.length > 0 ? 'AI 推荐' : '热门菜谱'
+        recipeSectionTitle: selectedIngredientIds.length > 0 ? 'AI 推荐' : '主厨推荐'
       })
 
       return []
@@ -423,16 +432,9 @@ Page({
 
   goToHotRecipe(this: IndexPageInstance) {
     const firstRecipe = this.data.recipes[0]
-    if (!firstRecipe) {
-      wx.showToast({
-        title: '暂无热门菜谱',
-        icon: 'none'
-      })
-      return
-    }
 
     wx.navigateTo({
-      url: `/pages/recipe-detail/index?recipeId=${firstRecipe.id}`
+      url: `/pages/recipe-detail/index?recipeId=${firstRecipe ? firstRecipe.id : DEFAULT_POPULAR_RECIPE_ID}`
     })
   },
 

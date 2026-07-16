@@ -1,6 +1,6 @@
 {
   "navigationBarTitleText": "榜单",
-  "navigationBarBackgroundColor": "#FFF8EF",
+  "navigationBarBackgroundColor": "#F7F3EE",
   "navigationBarTextStyle": "black",
   "usingComponents": {
     "recipe-card": "/components/recipe-card/index",

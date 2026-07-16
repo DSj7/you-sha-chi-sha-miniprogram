@@ -81,7 +81,7 @@ Page({
     } catch (_error) {
       this.setData({
         loading: false,
-        errorMessage: '热门榜单读取失败，请重试。'
+        errorMessage: '主厨推荐读取失败，请重试。'
       })
     }
   },
@@ -102,6 +102,14 @@ Page({
 
   onRetry(this: RankingPageInstance) {
     this.loadRanking()
+  },
+
+  goToIngredients() {
+    wx.navigateTo({ url: '/pages/ingredients/index' })
+  },
+
+  goHome() {
+    wx.switchTab({ url: '/pages/index/index' })
   },
 
   onRecipeTap(event: { detail?: { recipeId?: string } }) {

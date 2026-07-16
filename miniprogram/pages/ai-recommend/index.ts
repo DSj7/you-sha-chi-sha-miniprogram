@@ -1,6 +1,7 @@
 import type { Ingredient } from '../../models/ingredient'
 import type { RecipeDifficulty } from '../../models/recipe'
 import type { RecommendationSource, RecipeRecommendation } from '../../models/recommendation'
+import { mockIngredients } from '../../mock/ingredients'
 import { getIngredientsByIds } from '../../services/ingredient.service'
 import { getRecommendedRecipes } from '../../services/recipe.service'
 import { readSelectedIngredientIds } from '../../stores/ingredient.store'
@@ -19,6 +20,7 @@ interface SelectedIngredientView {
 interface IngredientPillView {
   id: string
   name: string
+  icon: string
 }
 
 interface RecommendationCardView {
@@ -27,6 +29,7 @@ interface RecommendationCardView {
   description: string
   coverImage: string
   matchRateText: string
+  tags: string[]
   ownedIngredients: IngredientPillView[]
   missingIngredients: IngredientPillView[]
   alternativeSuggestions: string[]
@@ -58,6 +61,7 @@ interface AiRecommendPageInstance {
 }
 
 const DEFAULT_RECIPE_COVER = '/assets/images/recipe-placeholder.png'
+const ingredientById = new Map(mockIngredients.map((ingredient) => [ingredient.id, ingredient]))
 
 const DIFFICULTY_TEXT: Record<RecipeDifficulty, string> = {
   easy: '简单',
@@ -66,10 +70,10 @@ const DIFFICULTY_TEXT: Record<RecipeDifficulty, string> = {
 }
 
 const SOURCE_TEXT: Record<RecommendationSource, string> = {
-  ai: 'AI 推荐',
-  'mock-ai': 'AI 推荐',
-  rule: '基础推荐',
-  fallback: '基础推荐'
+  ai: 'AI CURATED',
+  'mock-ai': 'AI CURATED',
+  rule: 'BASIC CURATED',
+  fallback: 'BASIC CURATED'
 }
 
 function getDatasetId(event: { currentTarget?: { dataset?: { id?: string } } }): string {
@@ -101,8 +105,27 @@ function buildIngredientNameMap(item: RecipeRecommendation): Map<string, string>
 function ingredientPills(ids: string[], ingredientNameMap: Map<string, string>): IngredientPillView[] {
   return ids.map((id) => ({
     id,
-    name: ingredientNameMap.get(id) || id
+    name: ingredientNameMap.get(id) || ingredientById.get(id)?.name || id,
+    icon: ingredientById.get(id)?.icon || '·'
   }))
+}
+
+function buildMenuTags(item: RecipeRecommendation): string[] {
+  const tags = item.recipe.tags.slice(0, 2)
+  const occasionTag = item.recipe.timeMinutes <= 20 ? '快手家常' : '适合晚餐'
+  return Array.from(new Set([occasionTag, ...tags])).slice(0, 2)
+}
+
+function buildCuratedReason(item: RecipeRecommendation): string {
+  if (item.missingRequiredIngredientIds.length === 0 && item.missingSeasoningIds.length > 0) {
+    return '现有食材已足够支撑主要风味，仅需少量基础调味。'
+  }
+
+  if (item.missingRequiredIngredientIds.length === 0) {
+    return '经典搭配，风味平衡，适合作为今晚的一道主菜。'
+  }
+
+  return '用料克制，主味清晰，补充少量食材即可完整呈现。'
 }
 
 function namesText(ids: string[], ingredientNameMap: Map<string, string>): string {
@@ -156,13 +179,14 @@ function toRecipeCardView(item: RecipeRecommendation): RecommendationCardView {
     description: item.recipe.description,
     coverImage: item.recipe.image || DEFAULT_RECIPE_COVER,
     matchRateText: `${item.matchRate}%`,
+    tags: buildMenuTags(item),
     ownedIngredients: ingredientPills(item.matchedIngredientIds, ingredientNameMap),
     missingIngredients: ingredientPills(missingIds, ingredientNameMap),
     alternativeSuggestions: suggestions.slice(0, 2),
-    aiReason: item.aiReason || item.reason,
+    aiReason: buildCuratedReason(item),
     timeText: `${item.recipe.timeMinutes} 分钟`,
     difficultyText: DIFFICULTY_TEXT[item.recipe.difficulty],
-    sourceText: SOURCE_TEXT[item.source] || '基础推荐',
+    sourceText: SOURCE_TEXT[item.source] || 'BASIC CURATED',
     sourceClass: sourceClass(item.source)
   }
 }
@@ -184,15 +208,15 @@ function buildSourceNotice(items: RecipeRecommendation[]): Pick<
 
   if (hasFallback || !hasAi) {
     return {
-      sourceNoticeText: '当前使用基础推荐',
-      sourceNoticeDesc: 'AI 暂时没有返回可用结果，已用本地推荐规则继续排序。',
+      sourceNoticeText: '当前呈现主厨推荐',
+      sourceNoticeDesc: 'AI 私人主厨暂未回应，精选菜单仍可正常查看。',
       sourceNoticeClass: 'notice-basic'
     }
   }
 
   return {
-    sourceNoticeText: 'AI 推荐已完成',
-    sourceNoticeDesc: '已结合食材匹配、偏好、时间和难度重新排序。',
+    sourceNoticeText: '私人主厨建议已准备',
+    sourceNoticeDesc: '已结合食材、偏好、时间与难度编排菜单。',
     sourceNoticeClass: 'notice-ai'
   }
 }

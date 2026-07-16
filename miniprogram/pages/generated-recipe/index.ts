@@ -204,24 +204,6 @@ function parseDislikedIngredients(value: string): string[] {
   )).slice(0, 20)
 }
 
-function errorText(code: string): string {
-  const messages: Record<string, string> = {
-    AI_TIMEOUT: '生成时间有点久，请重试一次。',
-    AI_RATE_LIMIT: '今天的 AI 生成次数已用完，可以先看基础推荐。',
-    AI_KEY_MISSING: '服务端还没有配置 AI Key，可以先使用基础推荐。',
-    CLOUD_UNAVAILABLE: '云函数暂时不可用，请稍后重试或先使用基础推荐。',
-    NETWORK_ERROR: '网络连接异常，请检查网络后重试。',
-    AUTH_REQUIRED: '登录状态已失效，请重新进入小程序后重试。',
-    INVALID_INPUT: '填写的信息不完整，请返回检查后重试。',
-    AI_SCHEMA_INVALID: 'AI 返回的菜谱结构不完整，请重试。',
-    RECIPE_VALIDATION_FAILED: '这份菜谱没有通过安全与业务校验，请重新生成。',
-    RECIPE_SAVE_FAILED: '菜谱生成成功但保存失败，请重试。',
-    AI_UNAVAILABLE: 'AI 服务暂时不可用，请稍后重试。'
-  }
-
-  return messages[code] || '生成失败，请重试或先查看基础推荐。'
-}
-
 Page({
   data: {
     statusBarHeight: 0,
@@ -241,7 +223,7 @@ Page({
     selectedDifficultyIndex: 1,
     servings: 2,
     errorMessage: '',
-    errorTitle: 'AI 生成菜谱失败',
+    errorTitle: '菜单定制未完成',
     errorReason: '',
     validationMessages: [],
     generatedRecipeId: '',
@@ -405,7 +387,7 @@ Page({
       this.setData({
         state: 'error',
         errorTitle: feedback.title,
-        errorMessage: errorText(response.error),
+        errorMessage: feedback.description,
         errorReason: feedback.reason,
         validationMessages: (response.validationIssues || []).slice(0, 3).map((item) => item.message)
       })

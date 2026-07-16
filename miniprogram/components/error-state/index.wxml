@@ -1,9 +1,11 @@
 <view class="state card">
-  <view class="state-title">{{title}}</view>
-  <view wx:if="{{description}}" class="state-desc">{{description}}</view>
-  <view wx:if="{{reason}}" class="state-reason"><text class="state-reason-label">可能原因：</text>{{reason}}</view>
-  <view wx:if="{{actionText || secondaryActionText}}" class="state-actions">
-    <button wx:if="{{actionText}}" class="state-button" bindtap="onActionTap">{{actionText}}</button>
-    <button wx:if="{{secondaryActionText}}" class="state-button state-button-secondary" bindtap="onSecondaryActionTap">{{secondaryActionText}}</button>
+  <view class="state-ornament"><text></text></view>
+  <view class="state-eyebrow">{{eyebrow || presetFeedback.eyebrow}}</view>
+  <view class="state-title">{{title || presetFeedback.title}}</view>
+  <view wx:if="{{description || presetFeedback.description}}" class="state-desc">{{description || presetFeedback.description}}</view>
+  <view wx:if="{{reason || presetFeedback.reason}}" class="state-reason">{{reason || presetFeedback.reason}}</view>
+  <view class="state-actions">
+    <button class="state-button" bindtap="onActionTap">{{actionText || presetFeedback.actionText}}</button>
+    <button wx:if="{{secondaryActionText || presetFeedback.secondaryActionText}}" class="state-button state-button-secondary" bindtap="onSecondaryActionTap">{{secondaryActionText || presetFeedback.secondaryActionText}}</button>
   </view>
 </view>

@@ -13,6 +13,7 @@ interface IngredientView {
   id: string
   name: string
   icon: string
+  image: string
   amount: string
   owned: boolean
   required: boolean
@@ -60,7 +61,9 @@ interface RecipeDetailData {
   tags: string[]
   timeText: string
   difficultyText: string
+  servingsText: string
   scoreText: string
+  matchText: string
   cookedText: string
   aiReason: string
   ownedIngredientCount: number
@@ -226,10 +229,11 @@ function buildIngredientViews(
       id,
       name: ingredientName(id, ingredientMap, amountMap),
       icon: ingredient ? ingredient.icon : '•',
+      image: ingredient ? ingredient.image : '',
       amount: amount ? amount.amount : '适量',
       owned,
       required,
-      statusText: owned ? '已有' : required ? '缺少' : '可选'
+      statusText: owned ? '已有' : required ? '待备' : '可选'
     }
   })
 }
@@ -336,14 +340,14 @@ function buildAlternativeSuggestions(
         id: item.id,
         missingName: item.name,
         substituteText: optionalText,
-        note: '这些是本菜谱可选食材，只能补风味；关键主料建议补齐或问 AI 调整。'
+        note: '这些是本菜谱可选食材，只能补风味；关键主料建议补齐或询问 AI 调整。'
       }
     }
 
     return {
       id: item.id,
       missingName: item.name,
-      substituteText: '问 AI 获取替代',
+      substituteText: '询问 AI 获取替代',
       note: '当前库存里没有明确同类替代，建议先确认替换比例再下锅。'
     }
   })
@@ -417,7 +421,9 @@ Page({
     tags: [],
     timeText: '',
     difficultyText: '',
+    servingsText: '',
     scoreText: '',
+    matchText: '',
     cookedText: '',
     aiReason: '',
     ownedIngredientCount: 0,
@@ -525,7 +531,9 @@ Page({
         tags: recipe.tags.slice(0, 4),
         timeText: `${recipe.timeMinutes} 分钟`,
         difficultyText: DIFFICULTY_TEXT[recipe.difficulty],
+        servingsText: `${recipe.servings} 人份`,
         scoreText: `${recipe.score.toFixed(1)} 分`,
+        matchText: `${Math.round(((recipe.requiredIngredientIds.length - missingIngredients.length) / Math.max(recipe.requiredIngredientIds.length, 1)) * 100)}%`,
         cookedText: formatCookedCount(recipe.cookedCount),
         aiReason: buildAiReason(recipe, missingIngredients, missingSeasonings),
         ownedIngredientCount: ownedIngredients.length,
@@ -587,12 +595,27 @@ Page({
       return
     }
 
-    const isFavorite = await toggleFavoriteRecipe(this.data.recipeId)
-    this.setData({ isFavorite })
-    wx.showToast({
-      title: isFavorite ? '已收藏' : '已取消收藏',
-      icon: 'success'
-    })
+    try {
+      const isFavorite = await toggleFavoriteRecipe(this.data.recipeId)
+      this.setData({ isFavorite })
+      wx.showToast({
+        title: isFavorite ? '已收入收藏' : '已取消收藏',
+        icon: 'none'
+      })
+    } catch (_error) {
+      wx.showToast({
+        title: '收藏没有保存成功，请稍后再试',
+        icon: 'none'
+      })
+    }
+  },
+
+  onShareAppMessage(this: RecipeDetailPageInstance) {
+    return {
+      title: `${this.data.recipeName}｜料理指南`,
+      path: `/pages/recipe-detail/index?recipeId=${encodeURIComponent(this.data.recipeId)}`,
+      imageUrl: this.data.imageFailed ? undefined : this.data.coverImage
+    }
   },
 
   onAskAiTap(this: RecipeDetailPageInstance) {

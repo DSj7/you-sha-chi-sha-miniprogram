@@ -71,6 +71,10 @@ Page({
     wx.switchTab({ url: '/pages/ranking/index' })
   },
 
+  goHome() {
+    wx.switchTab({ url: '/pages/index/index' })
+  },
+
   onRecipeTap(event: { detail?: { recipeId?: string } }) {
     const recipeId = getRecipeId(event)
     if (!recipeId) return

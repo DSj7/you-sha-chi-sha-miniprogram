@@ -1,5 +1,15 @@
 <view class="ingredient-card {{selected ? 'ingredient-selected' : ''}}" bindtap="onTap">
-  <view class="ingredient-icon">{{icon}}</view>
+  <view class="ingredient-visual">
+    <image
+      wx:if="{{image && !imageFailed}}"
+      class="ingredient-image {{imageLoaded ? 'image-ready' : ''}}"
+      src="{{image}}"
+      mode="aspectFill"
+      bindload="onImageLoad"
+      binderror="onImageError"
+    />
+    <view wx:if="{{!imageLoaded || imageFailed}}" class="ingredient-icon">{{icon}}</view>
+  </view>
   <view class="ingredient-name">{{name}}</view>
-  <view class="select-dot">{{selected ? '✓' : '+'}}</view>
+  <view class="select-dot">{{selected ? '✓' : ''}}</view>
 </view>

@@ -56,6 +56,7 @@ interface AiChatPageData {
   scrollTarget: string
   noAiKey: boolean
   keyboardOpen: boolean
+  conversationStarted: boolean
   selectedIngredientText: string
   currentRecipeName: string
   currentStepText: string
@@ -90,12 +91,11 @@ const MAX_RECENT_MESSAGES = 8
 const SUMMARY_TRIGGER_COUNT = 12
 
 const QUICK_QUESTIONS: QuickQuestion[] = [
-  { text: '我现在能做什么？' },
-  { text: '这道菜怎么做？' },
-  { text: '没有这个食材怎么办？' },
-  { text: '可以做成不辣的吗？' },
-  { text: '两个人份量怎么调整？' },
-  { text: '下一步怎么做？' }
+  { text: '请为我推荐适合的料理。' },
+  { text: '这道菜如何更清淡一些？' },
+  { text: '没有这个食材，可以换成什么？' },
+  { text: '两人份需要怎么调整？' },
+  { text: '下一步应该怎么做？' }
 ]
 
 const ALLERGY_OPTIONS = [
@@ -178,30 +178,6 @@ function isMissingAiKey(error: string, message?: string): boolean {
   return error === 'AI_KEY_MISSING' || /key.*(?:missing|not configured)/i.test(message || '')
 }
 
-function getAiErrorContent(error: string, message?: string): string {
-  if (isMissingAiKey(error, message)) {
-    return 'AI 服务还没有配置密钥，暂时无法生成回答。你仍然可以使用基础推荐，按当前食材查找能做的菜。'
-  }
-
-  if (error === 'AI_TIMEOUT') {
-    return '这次回答等得有点久，可能是网络拥挤。请重试一次，或先使用基础推荐。'
-  }
-
-  if (error === 'NETWORK_ERROR') {
-    return '网络连接异常，这次回答没有发送成功。请检查网络后重试，或先使用基础推荐。'
-  }
-
-  if (error === 'CLOUD_UNAVAILABLE') {
-    return '云函数暂时不可用，AI 助手无法回答。请稍后重试，或先使用基础推荐。'
-  }
-
-  if (error === 'AI_RATE_LIMIT') {
-    return '今天的 AI 使用次数已达到上限。你可以先使用基础推荐继续做菜。'
-  }
-
-  return 'AI 助手刚刚走神了，没有生成成功。请重试一次，或先使用基础推荐。'
-}
-
 function recipeToCard(recipe: Recipe): RecipeCardMessage {
   return {
     id: recipe.id,
@@ -254,12 +230,13 @@ Page({
     inputValue: '',
     messages: [],
     quickQuestions: QUICK_QUESTIONS,
-    visibleQuickQuestions: QUICK_QUESTIONS.slice(0, 3),
-    showAllQuickQuestions: false,
+    visibleQuickQuestions: QUICK_QUESTIONS,
+    showAllQuickQuestions: true,
     canSend: false,
     scrollTarget: '',
     noAiKey: false,
     keyboardOpen: false,
+    conversationStarted: false,
     selectedIngredientText: '未选择食材',
     currentRecipeName: '未指定菜谱',
     currentStepText: '暂未选择步骤',
@@ -267,7 +244,7 @@ Page({
     tasteOptions: buildChips(TASTE_OPTIONS, ['less_spicy']),
     toolOptions: buildChips(TOOL_OPTIONS, ['炒锅']),
     hasAiError: false,
-    aiErrorTitle: 'AI 聊天失败',
+    aiErrorTitle: 'AI 私人主厨暂不可用',
     aiErrorReason: ''
   },
 
@@ -302,15 +279,16 @@ Page({
       this.currentStep = currentStep
 
       const welcomeContent = recipe
-        ? `我会结合你正在看的「${recipe.name}」、当前步骤和家里的食材来回答。缺调料、改口味、换厨具都可以直接问我。`
-        : '我会结合你已选择的食材、口味偏好、过敏信息和可用厨具，帮你判断现在能做什么。'
+        ? `今天想一起做点什么？\n\n告诉我你手边的食材，我来为你安排一道更适合的料理。我也会参考你正在看的「${recipe.name}」和当前步骤。`
+        : '今天想一起做点什么？\n\n告诉我你手边的食材，我来为你安排一道更适合的料理。'
 
       const messages: ChatMessageView[] = [{
         id: messageId('welcome'),
         type: 'welcome',
         role: 'assistant',
         content: welcomeContent,
-        timeText: nowText()
+        timeText: nowText(),
+        sections: splitMessageSections(welcomeContent)
       }]
 
       if (recipe) {
@@ -339,7 +317,7 @@ Page({
     } catch (_error) {
       this.setData({
         loading: false,
-        errorMessage: 'AI 做菜助手初始化失败，请稍后重试。'
+        errorMessage: 'AI 私人主厨暂未准备好，请稍后重试。'
       })
     }
   },
@@ -416,7 +394,7 @@ Page({
       {
         role: 'system',
         content: [
-          '你是 AI 做菜助手，只回答家庭烹饪相关问题。',
+          '你是用户的 AI 私人主厨，只回答家庭烹饪相关问题。',
           '回答必须使用中文，简洁、可执行，优先结合用户当前食材、菜谱、步骤、过敏、口味、厨具和最近对话摘要。',
           '遇到过敏、变质食材、未熟肉蛋海鲜、压力锅和油锅等安全问题时，要保守提醒。',
           '如果用户问替代食材，给出 2-4 个可行替代和用量/口味影响。',
@@ -461,6 +439,7 @@ Page({
     this.setData({
       inputValue: '',
       canSend: false,
+      conversationStarted: true,
       generating: true,
       stopped: false,
       hasAiError: false,
@@ -493,7 +472,7 @@ Page({
       this.appendMessage({
         type: 'error',
         role: 'assistant',
-        content: getAiErrorContent(response.error, response.message),
+        content: feedback.description,
         canRegenerate: true
       })
       this.setData({

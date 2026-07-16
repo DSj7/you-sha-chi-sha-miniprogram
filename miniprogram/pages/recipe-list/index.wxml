@@ -1,7 +1,8 @@
 <view class="recipe-list-page">
   <view class="header">
-    <view class="page-title">推荐菜谱</view>
-    <view class="page-subtitle">根据已选食材、本地偏好和 AI 重排生成。</view>
+    <view class="menu-kicker">CHEF'S SELECTION</view>
+    <view class="page-title">为你精选</view>
+    <view class="page-subtitle">根据你已有的食材生成的推荐菜单</view>
   </view>
 
   <loading-state
@@ -12,21 +13,17 @@
 
   <error-state
     wx:elif="{{errorMessage}}"
-    title="获取失败"
-    description="暂时没能获取推荐菜谱。"
-    reason="{{errorMessage}} 可能是网络不稳定或推荐服务繁忙。"
-    action-text="重试"
+    preset="aiRecommendationFailed"
     bind:actiontap="onRetry"
+    bind:secondaryactiontap="goToRanking"
   />
 
   <block wx:else>
     <empty-state
       wx:if="{{noSelected}}"
-      title="还没有选择食材"
-      description="先告诉我们家里有什么，才能为你匹配菜谱。"
-      reason="当前食材清单是空的。"
-      action-text="手动选择食材"
+      preset="noIngredientsSelected"
       bind:actiontap="goToIngredients"
+      bind:secondaryactiontap="goToRanking"
     />
 
     <block wx:else>
@@ -57,7 +54,7 @@
             <view class="section-title">推荐偏好</view>
             <view class="filter-count">{{activeFilterCount}} 项筛选</view>
           </view>
-          <button wx:if="{{activeFilterCount > 0}}" class="link-button" bindtap="onClearFilters">清空</button>
+          <button wx:if="{{activeFilterCount > 0}}" class="link-button" bindtap="onClearFilters">重置</button>
         </view>
 
         <view class="filter-group">
@@ -141,13 +138,17 @@
         </view>
       </view>
 
+      <view wx:if="{{sourceNoticeText}}" class="source-notice {{sourceNoticeClass}}">
+        <view class="notice-copy">
+          <view class="notice-title">{{sourceNoticeText}}</view>
+          <view class="notice-desc">{{sourceNoticeDesc}}</view>
+        </view>
+        <button wx:if="{{sourceNoticeClass === 'notice-basic'}}" class="retry-ai-button" bindtap="onRetry">重试 AI</button>
+      </view>
+
       <empty-state
         wx:if="{{noRecommendation}}"
-        title="暂时没有推荐结果"
-        description="当前条件下没有合适的菜谱。"
-        reason="可以增加常用食材，或放宽时间、难度、过敏和不喜欢食材筛选。"
-        action-text="手动选择食材"
-        secondary-action-text="查看热门菜谱"
+        preset="noRecommendations"
         bind:actiontap="goToIngredients"
         bind:secondaryactiontap="goToRanking"
       />
@@ -158,11 +159,9 @@
           wx:key="id"
           class="ai-recipe-card card"
           data-id="{{item.id}}"
-          bindtap="onRecipeTap"
         >
           <view class="card-cover-wrap">
             <image class="recipe-cover" src="{{item.coverImage}}" mode="aspectFill"></image>
-            <view class="match-badge">{{item.matchRateText}}</view>
             <view class="source-badge {{item.sourceClass}}">{{item.sourceText}}</view>
           </view>
 
@@ -170,49 +169,38 @@
             <view class="recipe-topline">
               <view class="recipe-name">{{item.name}}</view>
             </view>
-            <view wx:if="{{item.description}}" class="recipe-desc">{{item.description}}</view>
-
-            <view class="recipe-meta">
-              <text>{{item.timeText}}</text>
-              <text class="dot"></text>
-              <text>{{item.difficultyText}}</text>
-            </view>
-
-            <view class="detail-list">
-              <view class="detail-row">
-                <text class="detail-label">已有食材</text>
-                <text class="detail-value">{{item.ownedIngredientsText}}</text>
-              </view>
-              <view class="detail-row">
-                <text class="detail-label">缺少主要食材</text>
-                <text class="detail-value">{{item.missingRequiredText}}</text>
-              </view>
-              <view class="detail-row">
-                <text class="detail-label">缺少调味料</text>
-                <text class="detail-value">{{item.missingSeasoningText}}</text>
-              </view>
-              <view class="detail-row">
-                <text class="detail-label">推荐来源</text>
-                <text class="detail-value">{{item.sourceText}}</text>
+            <view class="card-meta-line">
+              <view class="match-inline">匹配度 {{item.matchRateText}}</view>
+              <view class="menu-tags">
+                <view wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this" class="menu-tag">{{tag}}</view>
               </view>
             </view>
 
-            <view class="suggestion-block">
-              <view class="block-title">替代建议</view>
-              <view
-                wx:for="{{item.alternativeSuggestions}}"
-                wx:for-item="suggestion"
-                wx:key="*this"
-                class="suggestion-text"
-              >
-                {{suggestion}}
+            <view class="reason-text">{{item.aiReason}}</view>
+
+            <view class="ingredient-block owned-block">
+              <view class="block-title">已有食材</view>
+              <view class="ingredient-row">
+                <view wx:for="{{item.ownedIngredients}}" wx:for-item="ingredient" wx:key="id" class="ingredient-pill owned-pill">
+                  <text class="ingredient-icon">{{ingredient.icon}}</text>
+                  <text>{{ingredient.name}}</text>
+                </view>
+                <view wx:if="{{item.ownedIngredients.length === 0}}" class="ingredient-pill owned-pill">暂无匹配</view>
               </view>
             </view>
 
-            <view class="reason-block">
-              <view class="block-title">AI 推荐理由</view>
-              <view class="reason-text">{{item.aiReason}}</view>
+            <view class="ingredient-block missing-block">
+              <view class="block-title">仍需准备</view>
+              <view class="ingredient-row">
+                <view wx:for="{{item.missingIngredients}}" wx:for-item="ingredient" wx:key="id" class="ingredient-pill missing-pill">
+                  <text class="ingredient-icon">{{ingredient.icon}}</text>
+                  <text>{{ingredient.name}}</text>
+                </view>
+                <view wx:if="{{item.missingIngredients.length === 0}}" class="ingredient-pill missing-pill">无需额外准备</view>
+              </view>
             </view>
+
+            <button class="detail-button" data-id="{{item.id}}" bindtap="onRecipeTap">查看详情</button>
           </view>
         </view>
       </view>

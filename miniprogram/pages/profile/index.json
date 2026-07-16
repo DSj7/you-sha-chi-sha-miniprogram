@@ -1,6 +1,6 @@
 {
-  "navigationBarTitleText": "我的",
-  "navigationBarBackgroundColor": "#FFF8EF",
+  "navigationBarTitleText": "我的厨房",
+  "navigationBarBackgroundColor": "#F7F3EE",
   "navigationBarTextStyle": "black",
   "usingComponents": {
     "loading-state": "/components/loading-state/index",

@@ -8,15 +8,15 @@
 
   <view class="page-content">
     <loading-state wx:if="{{loading}}" title="正在查看冰箱库存" description="整理已经添加的食材" />
-    <error-state wx:elif="{{errorMessage}}" title="库存加载失败" description="暂时没能读取冰箱库存。" reason="{{errorMessage}} 可能是本地数据读取失败。" action-text="重试" bind:actiontap="onRetry" />
-    <empty-state wx:elif="{{empty}}" title="冰箱里还没有食材" description="添加家里现有的食材，就能更快找到可以做的菜。" reason="当前食材清单是空的。" action-text="手动选择食材" bind:actiontap="goToIngredients" />
+    <error-state wx:elif="{{errorMessage}}" title="食材清单暂时没有呈现" description="你的食材记录仍然保留，稍后可以继续整理。" reason="这次读取没有完成。" action-text="重新尝试" secondary-action-text="返回首页" bind:actiontap="onRetry" bind:secondaryactiontap="goHome" />
+    <empty-state wx:elif="{{empty}}" preset="noIngredientsSelected" bind:actiontap="goToIngredients" bind:secondaryactiontap="goToRanking" />
     <block wx:else>
       <view class="section-head">
-        <view><view class="section-title">现有食材</view><view class="section-desc">点击食材可进入库存管理</view></view>
+        <view><view class="section-title">现有食材</view><view class="section-desc">选择食材可调整储备清单</view></view>
         <view class="manage-link" bindtap="goToIngredients">管理 ›</view>
       </view>
       <view class="ingredient-grid">
-        <ingredient-card wx:for="{{ingredients}}" wx:key="id" ingredient-id="{{item.id}}" name="{{item.name}}" icon="{{item.icon}}" selected="{{true}}" bind:cardtap="onIngredientTap" />
+        <ingredient-card wx:for="{{ingredients}}" wx:key="id" ingredient-id="{{item.id}}" name="{{item.name}}" icon="{{item.icon}}" image="{{item.image}}" selected="{{true}}" bind:cardtap="onIngredientTap" />
       </view>
       <button class="primary-button manage-button" bindtap="goToIngredients">添加或调整食材</button>
     </block>

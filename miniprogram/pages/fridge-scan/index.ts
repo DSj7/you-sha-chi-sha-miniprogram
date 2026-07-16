@@ -1,4 +1,4 @@
-import type { ApiResponse, RecognizedIngredient } from '../../models/ai'
+import type { RecognizedIngredient } from '../../models/ai'
 import type { Ingredient } from '../../models/ingredient'
 import { recognizeIngredients } from '../../services/ai.service'
 import {
@@ -172,42 +172,14 @@ function buildCloudPath(filePath: string): string {
   return `fridge-scan/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${extension}`
 }
 
-function normalizeAiError(response: ApiResponse<RecognizedIngredient[]>): string {
-  if (response.ok) {
-    return ''
-  }
-
-  if (response.error === 'AI_TIMEOUT') {
-    return 'AI 请求超时，请稍后重试，或先手动选择食材。'
-  }
-
-  if (response.error === 'CLOUD_UNAVAILABLE' || response.error === 'AI_UNAVAILABLE' || response.error === 'AUTH_REQUIRED') {
-    return '云环境或 AI 服务暂不可用，请检查云环境配置，或先手动选择食材。'
-  }
-
-  if (response.error === 'NETWORK_ERROR') {
-    return '网络连接异常，请检查网络后重试，或先手动选择食材。'
-  }
-
-  if (response.error === 'AI_KEY_MISSING') {
-    return '服务端还没有配置 AI Key，暂时无法识别图片。'
-  }
-
-  if (response.error === 'INVALID_INPUT') {
-    return '图片无法识别，请换一张更清晰的冰箱或食材照片。'
-  }
-
-  return response.message || 'AI 识别失败，请稍后重试，或先手动选择食材。'
-}
-
 function normalizeUploadError(error: unknown): string {
   const message = getErrorText(error)
 
   if (/cloud|init|env|环境|配置/i.test(message)) {
-    return '云环境未配置，暂时无法上传图片。'
+    return '云端服务暂时不可用，照片未能上传。'
   }
 
-  return message || '上传失败，请稍后重试。'
+  return message || '照片上传失败，请检查网络后重试。'
 }
 
 Page({
@@ -312,7 +284,7 @@ Page({
         imagePath: file.tempFilePath,
         imageSizeText: formatBytes(file.size),
         cloudFileId: '',
-        progressText: '正在压缩图片',
+        progressText: '正在准备照片',
         errorMessage: '',
         emptyMessage: '',
         fallbackMessage: '',
@@ -336,6 +308,10 @@ Page({
       })
     } catch (error) {
       if (isCancelError(error)) {
+        wx.showToast({
+          title: '已取消选择',
+          icon: 'none'
+        })
         return
       }
 
@@ -349,7 +325,7 @@ Page({
         busy: false,
         progressText: '',
         errorTitle: feedback.title,
-        errorMessage: message,
+        errorMessage: feedback.description,
         errorReason: feedback.reason,
         fallbackMessage: '也可以先手动选择食材，不影响获取推荐。',
         imageReady: Boolean(this.preparedImagePath)
@@ -445,7 +421,7 @@ Page({
       this.setData({
         step: 'uploading',
         busy: true,
-        progressText: '正在上传到微信云存储',
+        progressText: '正在安全上传照片',
         errorMessage: '',
         fallbackMessage: ''
       })
@@ -463,7 +439,7 @@ Page({
       this.setData({
         step: 'recognizing',
         cloudFileId: uploadResult.fileID,
-        progressText: 'AI 正在识别食材'
+        progressText: 'AI 正在整理食材'
       })
 
       const response = await recognizeIngredients({
@@ -478,7 +454,7 @@ Page({
           busy: false,
           progressText: '',
           errorTitle: feedback.title,
-          errorMessage: normalizeAiError(response),
+          errorMessage: feedback.description,
           errorReason: feedback.reason,
           fallbackMessage: '可以先手动选择食材，不影响继续获取推荐。'
         })
@@ -494,7 +470,7 @@ Page({
         busy: false,
         progressText: '',
         errorTitle: feedback.title,
-        errorMessage: message,
+        errorMessage: feedback.description,
         errorReason: feedback.reason,
         fallbackMessage: '可以先手动选择食材，不影响继续获取推荐。'
       })
@@ -536,12 +512,12 @@ Page({
       progressText: '',
       errorMessage: '',
       emptyMessage: views.length === 0
-        ? '没有识别到食材，可以换一张照片或手动补充。'
+        ? '这张照片里没有找到可确认的食材，可以换一张照片或手动补充。'
         : allUnknown
-          ? '识别到了物体，但还没有匹配到食材库。可以将结果修改为标准食材。'
+          ? '识别到了物体，但尚未匹配到食材库。可以将结果修改为标准食材。'
           : '',
       fallbackMessage: views.length === 0 || allUnknown
-        ? '也可以直接进入手动选择食材。'
+        ? '不必等待 AI，也可以直接手动选择食材。'
         : '',
       results: views
     })

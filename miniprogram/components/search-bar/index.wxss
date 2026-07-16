@@ -17,12 +17,12 @@
   min-width: 0;
   gap: 12rpx;
   box-sizing: border-box;
-  min-height: 104rpx;
-  padding: 10rpx;
-  border: 2rpx solid rgba(244, 123, 32, 0.22);
+  min-height: 86rpx;
+  padding: 4rpx 10rpx;
+  border: 1rpx solid #e9e1d8;
   border-radius: var(--radius-pill);
   background: var(--color-surface);
-  box-shadow: 0 12rpx 30rpx rgba(116, 78, 43, 0.12);
+  box-shadow: 0 8rpx 22rpx rgba(58, 47, 38, 0.04);
 }
 
 .search-box {
@@ -30,34 +30,51 @@
   flex: 1;
   align-items: center;
   min-width: 0;
-  height: 84rpx;
-  padding-left: 22rpx;
+  height: 76rpx;
+  padding-left: 18rpx;
 }
 
 .search-icon {
   display: flex;
-  flex: 0 0 48rpx;
+  flex: 0 0 42rpx;
   align-items: center;
   justify-content: center;
-  width: 48rpx;
-  height: 48rpx;
+  width: 42rpx;
+  height: 42rpx;
   border-radius: 50%;
-  background: var(--color-primary-light);
-  color: var(--color-primary);
-  font-size: 22rpx;
-  font-weight: 800;
-  line-height: 48rpx;
+  background: transparent;
+}
+
+.search-lens {
+  position: relative;
+  width: 19rpx;
+  height: 19rpx;
+  box-sizing: border-box;
+  border: 2rpx solid #9c9188;
+  border-radius: 50%;
+}
+
+.search-lens::after {
+  position: absolute;
+  right: -8rpx;
+  bottom: -5rpx;
+  width: 10rpx;
+  height: 2rpx;
+  border-radius: 2rpx;
+  background: #9c9188;
+  content: "";
+  transform: rotate(45deg);
 }
 
 .search-input {
   flex: 1;
   min-width: 0;
-  height: 80rpx;
-  margin-left: 14rpx;
+  height: 72rpx;
+  margin-left: 8rpx;
   color: var(--color-text);
-  font-size: 29rpx;
-  font-weight: 700;
-  line-height: 80rpx;
+  font-size: 25rpx;
+  font-weight: 500;
+  line-height: 72rpx;
 }
 
 .search-placeholder {
@@ -72,10 +89,10 @@
   margin: 0;
   padding: 0;
   border-radius: var(--button-radius);
-  background: linear-gradient(135deg, #ff963d 0%, var(--color-primary) 100%);
-  color: #ffffff;
+  background: var(--md-walnut);
+  color: var(--md-on-dark);
   font-size: var(--font-sm);
-  font-weight: 900;
+  font-weight: 600;
   line-height: 76rpx;
   text-align: center;
   white-space: nowrap;

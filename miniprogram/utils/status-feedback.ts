@@ -1,4 +1,5 @@
 export interface StatusFeedback {
+  eyebrow: string
   title: string
   description: string
   reason: string
@@ -24,103 +25,121 @@ export type StatusFeedbackKey =
 
 export const STATUS_FEEDBACK: Record<StatusFeedbackKey, StatusFeedback> = {
   homeLoadFailed: {
-    title: '首页加载失败',
-    description: '暂时没能准备好首页内容。',
-    reason: '可能是网络不稳定，或本地数据读取失败。',
-    actionText: '重试',
-    secondaryActionText: ''
+    eyebrow: 'TODAY’S MENU',
+    title: '今日灵感暂未呈现',
+    description: '首页内容还在准备中，稍后回来依然会为你保留今日精选。',
+    reason: '连接可能有些不稳定。',
+    actionText: '重新尝试',
+    secondaryActionText: '查看主厨推荐'
   },
   ingredientSearchEmpty: {
-    title: '没有找到相关食材',
-    description: '当前关键词没有匹配到食材。',
-    reason: '可能是名称或别名不同，可以换个更短的关键词。',
+    eyebrow: 'INGREDIENT SEARCH',
+    title: '没有找到这味食材',
+    description: '换一个更简短的名称，或从食材清单中慢慢挑选。',
+    reason: '',
     actionText: '清除搜索',
-    secondaryActionText: ''
+    secondaryActionText: '手动选择食材'
   },
   noIngredientsSelected: {
-    title: '还没有选择食材',
-    description: '先告诉我们家里有什么，才能为你匹配菜谱。',
-    reason: '当前食材清单是空的。',
+    eyebrow: 'YOUR PANTRY',
+    title: '先选择几样食材',
+    description: '告诉我手边有什么，我来为你搭配更合适的菜单。',
+    reason: '',
     actionText: '手动选择食材',
-    secondaryActionText: ''
+    secondaryActionText: '查看主厨推荐'
   },
   noRecommendations: {
-    title: '暂时没有推荐结果',
-    description: '当前条件下没有合适的菜谱。',
-    reason: '食材较少或筛选条件较严格，可以增加食材或放宽条件。',
+    eyebrow: 'CHEF’S SELECTION',
+    title: '暂时还没有灵感',
+    description: '可以调整食材或放宽偏好，我们再为你搭配一次。',
+    reason: '',
     actionText: '手动选择食材',
-    secondaryActionText: '查看热门菜谱'
+    secondaryActionText: '查看主厨推荐'
   },
   recipeNotFound: {
-    title: '菜谱不存在',
-    description: '这份菜谱现在无法打开。',
-    reason: '链接可能已失效，或菜谱已经下线。',
+    eyebrow: 'RECIPE',
+    title: '这份菜单暂时不在餐桌上',
+    description: '菜谱暂时无法打开，请稍后再试。',
+    reason: '链接可能已更新，或这份菜单正在调整。',
     actionText: '返回首页',
-    secondaryActionText: '查看热门菜谱'
+    secondaryActionText: '查看主厨推荐'
   },
   noFavorites: {
-    title: '还没有收藏',
-    description: '收藏喜欢的菜谱后，可以在这里快速找到。',
-    reason: '你目前还没有收藏任何菜谱。',
-    actionText: '查看热门菜谱',
-    secondaryActionText: ''
+    eyebrow: 'SAVED MENUS',
+    title: '这里还没有收藏的菜单',
+    description: '遇到喜欢的料理时轻点收藏，就能在这里再次找到。',
+    reason: '',
+    actionText: '查看主厨推荐',
+    secondaryActionText: '返回首页'
   },
   noHistory: {
-    title: '还没有浏览历史',
-    description: '打开过的菜谱会自动记录在这里。',
-    reason: '你目前还没有浏览过菜谱详情。',
-    actionText: '查看热门菜谱',
-    secondaryActionText: ''
+    eyebrow: 'RECENTLY VIEWED',
+    title: '还没有浏览过菜单',
+    description: '看过的料理会安静地留在这里，方便你再次回味。',
+    reason: '',
+    actionText: '查看主厨推荐',
+    secondaryActionText: '返回首页'
   },
   imageRecognitionFailed: {
-    title: '图片识别失败',
-    description: '这次没有从图片中识别出可用食材。',
-    reason: '图片可能不够清晰、上传失败，或 AI 服务暂时不可用。',
-    actionText: '重试识别',
+    eyebrow: 'INGREDIENT SCAN',
+    title: '没有识别到明确食材',
+    description: '识别过程遇到问题，可以重新尝试或手动选择。',
+    reason: '清晰、光线充足且无遮挡的照片更容易识别。',
+    actionText: '重新尝试',
     secondaryActionText: '手动选择食材'
   },
   aiRecommendationFailed: {
-    title: 'AI 推荐失败',
-    description: 'AI 暂时没有返回可用的推荐结果。',
-    reason: 'AI 服务可能繁忙，基础推荐仍可正常使用。',
-    actionText: '重试 AI 推荐',
+    eyebrow: 'AI CHEF',
+    title: 'AI 暂时没有回应',
+    description: '已为你保留基础推荐，仍然可以继续挑选菜单。',
+    reason: '私人主厨可能正在忙碌。',
+    actionText: '重新尝试',
     secondaryActionText: '使用基础推荐'
   },
   aiRecipeFailed: {
-    title: 'AI 生成菜谱失败',
-    description: '这次没有生成一份完整、可用的菜谱。',
-    reason: 'AI 服务可能繁忙，或生成结果没有通过完整性校验。',
-    actionText: '重新生成',
+    eyebrow: 'CUSTOM RECIPE',
+    title: '这份定制菜单还未完成',
+    description: 'AI 暂时没有回应，你的食材与偏好已经保留。',
+    reason: '稍后可以从原来的选择继续生成。',
+    actionText: '重新尝试',
     secondaryActionText: '使用基础推荐'
   },
   aiChatFailed: {
-    title: 'AI 聊天失败',
-    description: '这次没有生成回答。',
-    reason: 'AI 服务可能繁忙或请求超时。',
-    actionText: '重试',
-    secondaryActionText: '使用基础推荐'
+    eyebrow: 'CHEF’S NOTE',
+    title: '主厨暂时没有回应',
+    description: '这次对话没有送达，你可以重新发送或先浏览精选菜单。',
+    reason: '已为你保留当前对话。',
+    actionText: '重新尝试',
+    secondaryActionText: '查看主厨推荐'
   },
   cloudUnavailable: {
-    title: '云函数不可用',
-    description: '当前无法连接需要的云端能力。',
-    reason: '云环境可能未初始化、云函数未部署，或服务正在维护。',
-    actionText: '重试',
+    eyebrow: 'ONLINE SERVICE',
+    title: '在线服务正在稍作休息',
+    description: '云端能力暂时不可用，本地菜单仍可正常浏览。',
+    reason: '服务恢复后即可继续使用智能功能。',
+    actionText: '重新尝试',
     secondaryActionText: '使用基础推荐'
   },
   aiKeyMissing: {
-    title: '没有配置 AI Key',
-    description: 'AI 功能暂时不能使用。',
-    reason: '服务端还没有配置有效的 AI Key；基础推荐不受影响。',
-    actionText: '重试',
+    eyebrow: 'AI CHEF',
+    title: '私人主厨尚未就绪',
+    description: '智能服务暂未完成配置，基础推荐仍可正常使用。',
+    reason: '配置完成后即可继续使用 AI 功能。',
+    actionText: '重新尝试',
     secondaryActionText: '使用基础推荐'
   },
   networkError: {
-    title: '网络异常',
-    description: '请求没有成功发送或返回。',
-    reason: '请检查网络连接，网络恢复后再试。',
-    actionText: '重试',
+    eyebrow: 'CONNECTION',
+    title: '连接暂时走远了',
+    description: '网络恢复后，可以从刚才的位置继续。',
+    reason: '请检查网络连接。',
+    actionText: '重新尝试',
     secondaryActionText: '返回首页'
   }
+}
+
+export function isStatusFeedbackKey(value: string): value is StatusFeedbackKey {
+  return Object.prototype.hasOwnProperty.call(STATUS_FEEDBACK, value)
 }
 
 function errorText(code = '', message = ''): string {

@@ -5,6 +5,7 @@ interface PantryIngredientView {
   id: string
   name: string
   icon: string
+  image: string
 }
 
 interface PantryPageData {
@@ -49,7 +50,7 @@ Page({
       const orderedIngredients = ids
         .map((id) => ingredientMap.get(id))
         .filter((item): item is NonNullable<typeof item> => Boolean(item))
-        .map((item) => ({ id: item.id, name: item.name, icon: item.icon }))
+        .map((item) => ({ id: item.id, name: item.name, icon: item.icon, image: item.image }))
 
       this.setData({
         loading: false,
@@ -68,6 +69,14 @@ Page({
 
   goToIngredients() {
     wx.navigateTo({ url: '/pages/ingredients/index' })
+  },
+
+  goToRanking() {
+    wx.switchTab({ url: '/pages/ranking/index' })
+  },
+
+  goHome() {
+    wx.switchTab({ url: '/pages/index/index' })
   },
 
   onIngredientTap() {

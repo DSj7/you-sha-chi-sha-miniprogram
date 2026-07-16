@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "AI 推荐",
+  "navigationBarTitleText": "为你精选",
   "navigationStyle": "custom",
   "usingComponents": {
     "loading-state": "/components/loading-state/index",

@@ -7,9 +7,9 @@
   </view>
 
   <view class="page-content">
-    <loading-state wx:if="{{loading}}" title="正在整理浏览历史" description="马上就能看到最近打开的菜谱" />
-    <error-state wx:elif="{{errorMessage}}" title="历史加载失败" description="暂时没能读取浏览历史。" reason="{{errorMessage}} 可能是本地数据读取失败。" action-text="重试" bind:actiontap="onRetry" />
-    <empty-state wx:elif="{{empty}}" title="还没有浏览历史" description="打开过的菜谱会自动记录在这里。" reason="你目前还没有浏览过菜谱详情。" action-text="查看热门菜谱" bind:actiontap="goToRanking" />
+    <loading-state wx:if="{{loading}}" title="正在整理浏览记录" description="最近查看的菜单即将呈现" />
+    <error-state wx:elif="{{errorMessage}}" title="浏览足迹暂时没有呈现" description="看过的菜单仍然保留，稍后可以从这里继续。" reason="这次读取没有完成。" action-text="重新尝试" secondary-action-text="返回首页" bind:actiontap="onRetry" bind:secondaryactiontap="goHome" />
+    <empty-state wx:elif="{{empty}}" preset="noHistory" bind:actiontap="goToRanking" bind:secondaryactiontap="goHome" />
     <view wx:else class="recipe-list">
       <recipe-card wx:for="{{recipes}}" wx:key="id" recipe-id="{{item.id}}" name="{{item.name}}" description="{{item.description}}" cover-image="{{item.coverImage}}" time-text="{{item.timeText}}" difficulty-text="{{item.difficultyText}}" score-text="{{item.scoreText}}" cooked-text="{{item.cookedText}}" reason="{{item.reason}}" compact="{{true}}" bind:taprecipe="onRecipeTap" />
     </view>

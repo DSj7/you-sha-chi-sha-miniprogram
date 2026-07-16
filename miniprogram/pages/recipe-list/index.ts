@@ -1,6 +1,7 @@
 import type { AllergenTag, Ingredient } from '../../models/ingredient'
 import type { RecipeDifficulty } from '../../models/recipe'
 import type { RecommendationSource, RecipeRecommendation } from '../../models/recommendation'
+import { mockIngredients } from '../../mock/ingredients'
 import { getIngredientsByIds } from '../../services/ingredient.service'
 import { getRecommendedRecipes } from '../../services/recipe.service'
 import {
@@ -42,9 +43,9 @@ interface RecipeCardView {
   description: string
   coverImage: string
   matchRateText: string
-  ownedIngredientsText: string
-  missingRequiredText: string
-  missingSeasoningText: string
+  tags: string[]
+  ownedIngredients: SelectedIngredientView[]
+  missingIngredients: SelectedIngredientView[]
   alternativeSuggestions: string[]
   aiReason: string
   timeText: string
@@ -72,6 +73,9 @@ interface RecipeListPageData {
   activeFilterCount: number
   noSelected: boolean
   noRecommendation: boolean
+  sourceNoticeText: string
+  sourceNoticeDesc: string
+  sourceNoticeClass: string
 }
 
 interface RecipeListPageInstance {
@@ -84,6 +88,7 @@ interface RecipeListPageInstance {
 }
 
 const DEFAULT_RECIPE_COVER = '/assets/images/recipe-placeholder.png'
+const ingredientById = new Map(mockIngredients.map((ingredient) => [ingredient.id, ingredient]))
 
 const SORT_OPTIONS: Array<Omit<SortOptionView, 'active'>> = [
   { value: 'recommend', label: '推荐' },
@@ -135,10 +140,10 @@ const DIFFICULTY_TEXT: Record<RecipeDifficulty, string> = {
 }
 
 const SOURCE_TEXT: Record<RecommendationSource, string> = {
-  ai: 'AI 智能推荐',
-  'mock-ai': 'AI 智能推荐',
-  rule: '基础推荐',
-  fallback: '基础推荐'
+  ai: 'AI CURATED',
+  'mock-ai': 'AI CURATED',
+  rule: 'BASIC CURATED',
+  fallback: 'BASIC CURATED'
 }
 
 function getDatasetValue(
@@ -244,6 +249,31 @@ function namesText(ids: string[], ingredientNameMap: Map<string, string>): strin
   return ids.map((id) => ingredientNameMap.get(id) || id).join('、')
 }
 
+function ingredientViews(ids: string[], ingredientNameMap: Map<string, string>): SelectedIngredientView[] {
+  return Array.from(new Set(ids)).map((id) => ({
+    id,
+    name: ingredientNameMap.get(id) || ingredientById.get(id)?.name || id,
+    icon: ingredientById.get(id)?.icon || '·'
+  }))
+}
+
+function buildMenuTags(item: RecipeRecommendation): string[] {
+  const occasionTag = item.recipe.timeMinutes <= 20 ? '快手家常' : '适合晚餐'
+  return Array.from(new Set([occasionTag, ...item.recipe.tags])).slice(0, 2)
+}
+
+function buildCuratedReason(item: RecipeRecommendation): string {
+  if (item.missingRequiredIngredientIds.length === 0 && item.missingSeasoningIds.length > 0) {
+    return '现有食材已足够支撑主要风味，仅需少量基础调味。'
+  }
+
+  if (item.missingRequiredIngredientIds.length === 0) {
+    return '经典搭配，风味平衡，适合作为今晚的一道主菜。'
+  }
+
+  return '用料克制，主味清晰，补充少量食材即可完整呈现。'
+}
+
 function buildLocalAlternativeSuggestions(
   item: RecipeRecommendation,
   ingredientNameMap: Map<string, string>
@@ -270,25 +300,52 @@ function buildLocalAlternativeSuggestions(
 function toRecipeCardView(item: RecipeRecommendation): RecipeCardView {
   const recipe = item.recipe
   const ingredientNameMap = buildIngredientNameMap(item)
-  const sourceText = SOURCE_TEXT[item.source] || '基础推荐'
+  const sourceText = SOURCE_TEXT[item.source] || 'BASIC CURATED'
+  const missingIds = [...item.missingRequiredIngredientIds, ...item.missingSeasoningIds]
 
   return {
     id: recipe.id,
     name: recipe.name,
     description: recipe.description,
     coverImage: recipe.image || DEFAULT_RECIPE_COVER,
-    matchRateText: `匹配度 ${item.matchRate}%`,
-    ownedIngredientsText: namesText(item.matchedIngredientIds, ingredientNameMap),
-    missingRequiredText: namesText(item.missingRequiredIngredientIds, ingredientNameMap),
-    missingSeasoningText: namesText(item.missingSeasoningIds, ingredientNameMap),
+    matchRateText: `${item.matchRate}%`,
+    tags: buildMenuTags(item),
+    ownedIngredients: ingredientViews(item.matchedIngredientIds, ingredientNameMap),
+    missingIngredients: ingredientViews(missingIds, ingredientNameMap),
     alternativeSuggestions: item.alternativeSuggestions && item.alternativeSuggestions.length > 0
       ? item.alternativeSuggestions
       : buildLocalAlternativeSuggestions(item, ingredientNameMap),
-    aiReason: item.aiReason || item.reason,
+    aiReason: buildCuratedReason(item),
     timeText: `${recipe.timeMinutes} 分钟`,
     difficultyText: DIFFICULTY_TEXT[recipe.difficulty],
     sourceText,
-    sourceClass: sourceText === 'AI 智能推荐' ? 'source-ai' : 'source-basic'
+    sourceClass: item.source === 'ai' || item.source === 'mock-ai' ? 'source-ai' : 'source-basic'
+  }
+}
+
+function buildSourceNotice(items: RecipeRecommendation[]): Pick<
+  RecipeListPageData,
+  'sourceNoticeText' | 'sourceNoticeDesc' | 'sourceNoticeClass'
+> {
+  if (items.length === 0) {
+    return { sourceNoticeText: '', sourceNoticeDesc: '', sourceNoticeClass: '' }
+  }
+
+  const hasAi = items.some((item) => item.source === 'ai' || item.source === 'mock-ai')
+  const hasFallback = items.some((item) => item.source === 'fallback')
+
+  if (hasFallback || !hasAi) {
+    return {
+      sourceNoticeText: '当前呈现主厨推荐',
+      sourceNoticeDesc: 'AI 私人主厨暂未回应，精选菜单仍可正常查看。',
+      sourceNoticeClass: 'notice-basic'
+    }
+  }
+
+  return {
+    sourceNoticeText: '私人主厨建议已准备',
+    sourceNoticeDesc: '已结合现有食材与用餐偏好，为你编排菜单。',
+    sourceNoticeClass: 'notice-ai'
   }
 }
 
@@ -346,7 +403,10 @@ Page({
     dislikedOptions: buildToggleOptions(DISLIKED_OPTIONS, []),
     activeFilterCount: 0,
     noSelected: false,
-    noRecommendation: false
+    noRecommendation: false,
+    sourceNoticeText: '',
+    sourceNoticeDesc: '',
+    sourceNoticeClass: ''
   },
 
   onLoad(this: RecipeListPageInstance) {
@@ -384,7 +444,10 @@ Page({
           selectedCount: 0,
           recipes: [],
           noSelected: true,
-          noRecommendation: false
+          noRecommendation: false,
+          sourceNoticeText: '',
+          sourceNoticeDesc: '',
+          sourceNoticeClass: ''
         })
         this.refreshFilterOptions()
         return
@@ -394,12 +457,14 @@ Page({
         selectedIds,
         buildPreferenceOptions(this.data, profile, recentRecipeIds)
       )
+      const sourceNotice = buildSourceNotice(this.recommendations)
       this.setData({
         loading: false,
         selectedIngredients: selectedIngredients.map(toSelectedIngredientView),
         selectedCount: selectedIds.length,
         noSelected: false,
-        noRecommendation: this.recommendations.length === 0
+        noRecommendation: this.recommendations.length === 0,
+        ...sourceNotice
       })
       this.refreshFilterOptions()
       this.applySortAndRender()
@@ -409,7 +474,10 @@ Page({
         loading: false,
         errorMessage: '推荐菜谱获取失败，请重试。',
         recipes: [],
-        noRecommendation: false
+        noRecommendation: false,
+        sourceNoticeText: '',
+        sourceNoticeDesc: '',
+        sourceNoticeClass: ''
       })
     }
   },

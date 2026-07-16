@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "AI 做菜助手",
+  "navigationBarTitleText": "AI 私人主厨",
   "usingComponents": {
     "error-state": "/components/error-state/index",
     "loading-state": "/components/loading-state/index"

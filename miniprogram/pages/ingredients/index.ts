@@ -28,6 +28,7 @@ interface IngredientView {
   id: string
   name: string
   icon: string
+  image: string
   selected: boolean
 }
 
@@ -35,6 +36,7 @@ interface IngredientsPageData {
   statusBarHeight: number
   loading: boolean
   errorMessage: string
+  dataEmpty: boolean
   query: string
   activeCategoryId: IngredientCategoryId
   activeCategoryName: string
@@ -96,6 +98,7 @@ function toIngredientViews(ingredients: Ingredient[], selectedIds: string[]): In
     id: ingredient.id,
     name: ingredient.name,
     icon: ingredient.icon,
+    image: ingredient.image,
     selected: selectedSet.has(ingredient.id)
   }))
 }
@@ -140,6 +143,7 @@ Page({
     statusBarHeight: 0,
     loading: true,
     errorMessage: '',
+    dataEmpty: false,
     query: '',
     activeCategoryId: 'common',
     activeCategoryName: '常用食材',
@@ -169,7 +173,8 @@ Page({
     try {
       this.setData({
         loading: true,
-        errorMessage: ''
+        errorMessage: '',
+        dataEmpty: false
       })
 
       const [allIngredients, rawCategories] = await Promise.all([
@@ -179,11 +184,21 @@ Page({
 
       this.allIngredients = allIngredients
       this.rawCategories = rawCategories
+
+      if (allIngredients.length === 0) {
+        this.setData({
+          loading: false,
+          dataEmpty: true
+        })
+        return
+      }
+
       await this.renderByState()
       this.setData({ loading: false })
     } catch (_error) {
       this.setData({
         loading: false,
+        dataEmpty: false,
         errorMessage: '食材数据读取失败，请重试。'
       })
     }
@@ -252,6 +267,14 @@ Page({
 
   async onClearSearch(this: IngredientsPageInstance) {
     this.setData({ query: '' })
+    await this.renderByState()
+  },
+
+  async onBrowseAllIngredients(this: IngredientsPageInstance) {
+    this.setData({
+      query: '',
+      activeCategoryId: 'common'
+    })
     await this.renderByState()
   },
 

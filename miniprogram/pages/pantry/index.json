@@ -1,6 +1,6 @@
 {
   "navigationBarTitleText": "冰箱库存",
-  "navigationBarBackgroundColor": "#FFF8EF",
+  "navigationBarBackgroundColor": "#F7F3EE",
   "navigationBarTextStyle": "black",
   "usingComponents": {
     "ingredient-card": "/components/ingredient-card/index",

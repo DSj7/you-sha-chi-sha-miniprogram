@@ -1,8 +1,8 @@
 .favorites-page { min-height: 100vh; background: var(--color-background); }
-.page-hero { padding: 38rpx 32rpx 84rpx; background: radial-gradient(circle at 86% 16%, rgba(255, 209, 124, 0.5) 0, rgba(255, 209, 124, 0) 170rpx), linear-gradient(145deg, #ffa95c, #f35f22); color: #ffffff; }
-.hero-kicker { display: inline-flex; padding: 7rpx 16rpx; border-radius: 999rpx; background: rgba(255, 255, 255, 0.2); font-size: 21rpx; font-weight: 800; }
-.page-title { margin: 18rpx 0 0; color: #ffffff; font-size: 44rpx; font-weight: 900; line-height: 1.2; }
-.page-subtitle { margin-top: 10rpx; color: rgba(255, 255, 255, 0.92); font-size: 24rpx; line-height: 1.5; }
-.count-pill { display: inline-flex; margin-top: 20rpx; padding: 8rpx 18rpx; border-radius: 999rpx; background: rgba(255, 255, 255, 0.2); font-size: 22rpx; font-weight: 800; }
+.page-hero { padding: 38rpx 32rpx 84rpx; background: radial-gradient(circle at 86% 16%, rgba(181, 138, 82, 0.14) 0, rgba(181, 138, 82, 0) 180rpx), linear-gradient(145deg, #f1e8dc, #faf6f0); color: var(--color-text); }
+.hero-kicker { display: inline-flex; padding: 7rpx 16rpx; border: 1rpx solid rgba(181, 138, 82, 0.28); border-radius: var(--radius-pill); background: rgba(255, 252, 248, 0.58); color: var(--color-primary-dark); font-size: 21rpx; font-weight: 600; letter-spacing: 2rpx; }
+.page-title { margin: 18rpx 0 0; color: var(--color-text); font-family: "Songti SC", "STSong", serif; font-size: 44rpx; font-weight: 600; line-height: 1.25; }
+.page-subtitle { margin-top: 10rpx; color: var(--color-text-secondary); font-size: 24rpx; line-height: 1.6; }
+.count-pill { display: inline-flex; margin-top: 20rpx; padding: 8rpx 18rpx; border-radius: var(--radius-pill); background: var(--color-primary-light); color: var(--color-primary-dark); font-size: 22rpx; font-weight: 600; }
 .page-content { position: relative; min-height: 520rpx; margin-top: -42rpx; padding: 30rpx 28rpx calc(52rpx + constant(safe-area-inset-bottom)); padding: 30rpx 28rpx calc(52rpx + env(safe-area-inset-bottom)); border-radius: 38rpx 38rpx 0 0; background: var(--color-background); }
 .recipe-list { display: flex; flex-direction: column; gap: 22rpx; }

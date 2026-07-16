@@ -1,33 +1,67 @@
 .loading {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-sm);
-  min-height: 168rpx;
+  gap: 24rpx;
+  min-height: 184rpx;
   box-sizing: border-box;
-  padding: var(--space-lg);
+  padding: 32rpx;
+  border: 1rpx solid var(--color-border-soft);
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  background: linear-gradient(160deg, var(--color-surface) 0%, var(--color-surface-warm) 100%);
   box-shadow: var(--shadow-card);
-  color: var(--color-text-secondary);
-  font-size: var(--font-sm);
   text-align: left;
 }
 
-.loading-dot {
-  flex: 0 0 auto;
-  width: 32rpx;
-  height: 32rpx;
-  border: 6rpx solid var(--color-primary-light);
-  border-top-color: var(--color-primary);
+.loading::before {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 112rpx;
+  height: 2rpx;
+  background: var(--md-gold);
+  content: '';
+  opacity: 0.76;
+  transform: translateX(-50%);
+}
+
+.loading-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68rpx;
+  height: 68rpx;
   border-radius: 50%;
-  animation: loading-spin 0.9s linear infinite;
+  background: var(--color-primary-soft);
+}
+
+.loading-dot {
+  width: 28rpx;
+  height: 28rpx;
+  border: 3rpx solid var(--color-border);
+  border-top-color: var(--md-gold-deep);
+  border-radius: 50%;
+  animation: loading-spin 1.1s linear infinite;
+}
+
+.loading-copy {
+  max-width: 480rpx;
+}
+
+.loading-eyebrow {
+  margin-bottom: 8rpx;
+  color: var(--color-primary-dark);
+  font-size: var(--font-caption);
+  font-weight: 600;
+  letter-spacing: 3rpx;
+  line-height: var(--line-tight);
 }
 
 .loading-title {
   color: var(--color-text);
   font-size: var(--font-md);
-  font-weight: 900;
+  font-weight: 600;
   line-height: var(--line-tight);
 }
 
@@ -39,10 +73,6 @@
 }
 
 @keyframes loading-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }

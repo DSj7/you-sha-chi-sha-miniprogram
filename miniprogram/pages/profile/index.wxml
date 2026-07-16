@@ -7,11 +7,13 @@
 
   <error-state
     wx:elif="{{errorMessage}}"
-    title="我的页面加载失败"
-    description="暂时没能整理好个人数据。"
-    reason="{{errorMessage}} 可能是本地数据读取失败。"
-    action-text="重试"
+    title="我的厨房还在整理"
+    description="收藏、足迹与偏好都已保留，稍后可以继续。"
+    reason="这次读取没有完成。"
+    action-text="重新尝试"
+    secondary-action-text="查看主厨推荐"
     bind:actiontap="onRetry"
+    bind:secondaryactiontap="goToRanking"
   />
 
   <block wx:else>
@@ -28,8 +30,8 @@
 
     <view class="content-sheet">
       <view class="section-heading">
-        <view class="section-title">我的内容</view>
-        <view class="section-extra">常用内容集中管理</view>
+        <view class="section-title">厨房收藏</view>
+        <view class="section-extra">收藏、足迹与现有食材</view>
       </view>
 
       <view class="content-grid">
@@ -84,16 +86,17 @@
         </view>
       </view>
 
-      <view class="ai-card card">
+      <view class="ai-card card" hover-class="ai-card-pressed" bindtap="goToAiChat">
         <view class="ai-mark">AI</view>
         <view class="ai-copy">
           <view class="ai-title-row">
-            <view class="ai-title">AI 设置</view>
-            <view class="ai-status {{aiReady ? 'ai-ready' : 'ai-local'}}">{{aiReady ? '已配置' : '未配置'}}</view>
+            <view class="ai-title">AI 私人主厨</view>
+            <view class="ai-status {{aiReady ? 'ai-ready' : 'ai-local'}}">{{aiReady ? '服务可用' : '基础模式'}}</view>
           </view>
           <view class="ai-status-text">{{aiStatusText}}</view>
           <view class="ai-hint">{{aiStatusHint}}</view>
         </view>
+        <view class="ai-arrow">›</view>
       </view>
 
       <view id="preference-settings" class="preference-card card">
@@ -164,8 +167,8 @@
 
       <view class="maintenance-card card" bindtap="onClearCache">
         <view class="maintenance-copy">
-          <view class="maintenance-title">清除本地数据</view>
-          <view class="maintenance-desc">清除食材、收藏和浏览历史</view>
+          <view class="maintenance-title">重置厨房记录</view>
+          <view class="maintenance-desc">移除食材、收藏与浏览记录</view>
         </view>
         <view class="entry-arrow">›</view>
       </view>

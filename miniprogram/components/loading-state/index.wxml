@@ -1,6 +1,9 @@
 <view class="loading card">
-  <view class="loading-dot"></view>
-  <view>
+  <view class="loading-mark">
+    <view class="loading-dot"></view>
+  </view>
+  <view class="loading-copy">
+    <view class="loading-eyebrow">CHEF AT WORK</view>
     <view class="loading-title">{{title}}</view>
     <view wx:if="{{description}}" class="loading-desc">{{description}}</view>
   </view>

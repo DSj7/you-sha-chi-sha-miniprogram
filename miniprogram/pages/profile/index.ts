@@ -55,9 +55,9 @@ interface ProfilePageInstance {
 }
 
 const DEFAULT_PROFILE: LocalUserProfile = {
-  nickname: '厨房探索者',
+  nickname: '我的厨房',
   avatarText: '食',
-  slogan: '看看家里有啥，就吃点好吃的。',
+  slogan: '依照现有食材，安排每日菜单。',
   tasteTags: [],
   dislikedIngredientIds: [],
   dislikedIngredients: [],
@@ -183,7 +183,7 @@ Page({
     historyCount: 0,
     selectedCount: 0,
     aiStatusText: '正在检查',
-    aiStatusHint: '检查云端 AI 运行环境',
+    aiStatusHint: '正在确认私人主厨服务状态',
     aiReady: false,
     tasteOptions: buildOptions(TASTE_OPTIONS, []),
     allergenOptions: buildOptions(ALLERGEN_OPTIONS, []),
@@ -238,10 +238,10 @@ Page({
         historyCount: historyIds.length,
         selectedCount: selectedIds.length,
         aiReady: getAiMode() === 'cloud' && hasCloudAiRuntime(),
-        aiStatusText: getAiMode() === 'cloud' && hasCloudAiRuntime() ? '云端 AI 已启用' : '云端 AI 未配置',
+        aiStatusText: getAiMode() === 'cloud' && hasCloudAiRuntime() ? 'AI 私人主厨可用' : '当前使用基础推荐',
         aiStatusHint: getAiMode() === 'cloud' && hasCloudAiRuntime()
-          ? '推荐和对话将使用云端 AI 服务'
-          : '当前使用本地能力，可稍后配置云端服务',
+          ? '菜单推荐与咨询将由 AI 私人主厨提供'
+          : '主厨推荐仍可正常使用',
         tasteOptions: buildOptions(TASTE_OPTIONS, profile.tasteTags),
         allergenOptions: buildOptions(ALLERGEN_OPTIONS, profile.allergenTags),
         dietOptions: buildOptions(DIET_OPTIONS, profile.dietTypes),
@@ -256,7 +256,7 @@ Page({
     } catch (_error) {
       this.setData({
         loading: false,
-        errorMessage: '本地用户数据读取失败，请重试。'
+        errorMessage: '厨房资料读取失败，请重试。'
       })
     }
   },
@@ -353,6 +353,12 @@ Page({
   goToPantry() {
     wx.navigateTo({
       url: '/pages/pantry/index'
+    })
+  },
+
+  goToAiChat() {
+    wx.navigateTo({
+      url: '/pages/ai-chat/index'
     })
   },
 

@@ -353,7 +353,7 @@ function buildReason(params: {
   matchRate: number
 }): string {
   if (params.selectedMainCount === 0) {
-    return '热门菜谱，适合先看看今天想吃什么。'
+    return '主厨推荐，可作为今日菜单的灵感。'
   }
 
   if (params.missingMainIngredientIds.length === 0) {

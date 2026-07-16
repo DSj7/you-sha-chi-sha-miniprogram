@@ -1,21 +1,25 @@
 <view class="home-page">
   <view class="hero">
-    <view class="hero-safe" style="height: {{statusBarHeight}}px;"></view>
-    <view
-      class="hero-nav"
-      style="height: {{navBarHeight}}px; padding-right: {{capsuleReserveWidth}}px;"
-    >
-      <view class="hero-logo">AI</view>
-      <view class="hero-brand">有啥吃啥</view>
+    <view class="status-safe" style="height: {{statusBarHeight}}px;"></view>
+    <view class="nav-bar" style="height: {{navBarHeight}}px; padding-right: {{capsuleReserveWidth}}px;">
+      <view class="brand-mark">Y</view>
+      <view class="brand-name">知味厨房</view>
     </view>
-    <view class="hero-content">
-      <view class="hero-copy">
-        <view class="hero-kicker">AI 做饭助手</view>
-        <view class="hero-title">今天家里有什么？</view>
-        <view class="hero-subtitle">选择食材，AI 推荐能做的菜</view>
+
+    <view class="hero-copy">
+      <view class="eyebrow"><text class="eyebrow-line"></text> TODAY'S INSPIRATION</view>
+      <view class="hero-title">
+        <view>以食材，</view>
+        <view>开启今日灵感</view>
       </view>
-      <view class="hero-image-wrap">
-        <image class="hero-image" src="/assets/images/hero-food-real.jpg" mode="aspectFill"></image>
+      <view class="hero-subtitle">AI 为你推荐更适合当下的一道菜</view>
+    </view>
+
+    <view class="hero-visual">
+      <image class="hero-image" src="/assets/images/hero-food-real.jpg" mode="aspectFill"></image>
+      <view class="hero-label">
+        <text class="hero-label-kicker">CHEF'S TABLE</text>
+        <text class="hero-label-title">今日菜单 · 精选呈现</text>
       </view>
     </view>
   </view>
@@ -32,119 +36,125 @@
       />
     </view>
 
+    <view class="quick-actions">
+      <view class="action-card" bindtap="goToIngredients">
+        <view class="action-icon action-icon-bowl"><text>选</text></view>
+        <view class="action-copy">
+          <view class="action-title">选择食材</view>
+          <view class="action-desc">手动选择现有食材</view>
+        </view>
+        <view class="action-arrow">›</view>
+      </view>
+      <view class="action-card" bindtap="goToFridgeScan">
+        <view class="action-icon action-icon-camera"><text>拍</text></view>
+        <view class="action-copy">
+          <view class="action-title">拍照识别</view>
+          <view class="action-desc">识别冰箱里的食材</view>
+        </view>
+        <view class="action-arrow">›</view>
+      </view>
+      <view class="action-card" bindtap="goToAiRecommend">
+        <view class="action-icon action-icon-ai"><text>AI</text></view>
+        <view class="action-copy">
+          <view class="action-title">AI 推荐</view>
+          <view class="action-desc">为你推荐精致菜单</view>
+        </view>
+        <view class="action-arrow">›</view>
+      </view>
+      <view class="action-card" bindtap="goToHotRecipe">
+        <view class="action-icon action-icon-menu"><text>荐</text></view>
+        <view class="action-copy">
+          <view class="action-title">主厨推荐</view>
+          <view class="action-desc">探索更多菜单灵感</view>
+        </view>
+        <view class="action-arrow">›</view>
+      </view>
+    </view>
+
     <loading-state
       class="state-block"
       wx:if="{{loading}}"
-      title="正在准备推荐"
-      description="按你的食材和热门菜谱整理中"
+      title="正在准备今日菜单"
+      description="根据你的食材与偏好细心挑选"
     />
 
     <error-state
       class="state-block"
       wx:elif="{{errorMessage}}"
-      title="加载失败"
-      description="暂时没能准备好首页内容。"
-      reason="{{errorMessage}} 可能是网络不稳定，或本地数据读取失败。"
-      action-text="重试"
+      preset="homeLoadFailed"
       bind:actiontap="onRetry"
+      bind:secondaryactiontap="goToHotRecipe"
     />
 
-    <block wx:else>
-      <view class="quick-actions">
-        <feature-card class="feature-item" action="ingredients" title="选择食材" visual="选" variant="primary" compact="{{true}}" bind:featuretap="onFeatureTap" />
-        <feature-card class="feature-item" action="fridge-scan" title="拍照识别" visual="拍" variant="warm" compact="{{true}}" bind:featuretap="onFeatureTap" />
-        <feature-card class="feature-item" action="ai-recommend" title="AI 推荐" visual="AI" variant="green" compact="{{true}}" bind:featuretap="onFeatureTap" />
-        <feature-card class="feature-item" action="hot-recipe" title="热门菜谱" visual="热" variant="blue" compact="{{true}}" bind:featuretap="onFeatureTap" />
+    <view wx:else class="recommend-section">
+      <view class="section-head">
+        <view>
+          <view class="section-kicker">CHEF'S SELECTION</view>
+          <view class="section-title">主厨推荐</view>
+        </view>
+        <view class="section-link" bindtap="goToHotRecipe">查看今日菜单 <text>›</text></view>
       </view>
 
-      <view class="common-card card">
-        <view class="section-head">
-          <view>
-            <view class="section-title">常用食材</view>
-            <view class="section-desc">点一下就加入推荐条件</view>
-          </view>
-          <view class="section-link" bindtap="goToIngredients">更多 ›</view>
-        </view>
-        <scroll-view class="ingredient-scroll" scroll-x enhanced show-scrollbar="{{false}}">
-          <view class="ingredient-row">
-            <ingredient-chip
-              class="ingredient-item"
-              wx:for="{{commonIngredients}}"
-              wx:key="id"
-              ingredient-id="{{item.id}}"
-              name="{{item.name}}"
-              icon="{{item.icon}}"
-              selected="{{item.selected}}"
-              bind:chiptap="onCommonIngredientTap"
-            />
-          </view>
-        </scroll-view>
-      </view>
-
-      <view class="selected-card card">
-        <view class="selected-summary">
-          <text class="selected-text">{{selectedSummaryText}}</text>
-        </view>
-        <view class="selected-actions">
-          <button class="selected-action" bindtap="goToIngredients">选择</button>
-          <button
-            class="selected-action clear-action {{selectedIngredientIds.length === 0 ? 'action-disabled' : ''}}"
-            bindtap="onClearSelected"
-          >清空</button>
-        </view>
-      </view>
-
-      <view class="section-head recipes-head">
-        <view class="section-title title-with-icon">
-          <text class="title-icon">热</text>
-          <text>{{recipeSectionTitle}}</text>
-        </view>
-        <view wx:if="{{hasSearched}}" class="section-link" bindtap="onClearSearch">清除筛选</view>
+      <view wx:if="{{selectedIngredientNames.length > 0}}" class="selection-note">
+        已根据 {{selectedIngredientNames.length}} 种现有食材为你调整推荐
       </view>
 
       <loading-state
         class="state-block recipe-state"
         wx:if="{{recipeStatus === 'loading'}}"
         title="正在计算推荐"
-        description="根据已选食材重新匹配菜谱"
+        description="根据已选食材重新搭配菜单"
       />
 
       <error-state
         class="state-block recipe-state"
         wx:elif="{{recipeStatus === 'error'}}"
-        title="推荐加载失败"
-        description="暂时没能获取推荐菜谱。"
-        reason="{{recipeErrorMessage}} 可能是网络不稳定或推荐服务繁忙。"
-        action-text="重试"
+        preset="aiRecommendationFailed"
         bind:actiontap="onRetry"
+        bind:secondaryactiontap="onShowPopular"
       />
 
       <empty-state
         class="state-block recipe-state"
         wx:elif="{{recipeStatus === 'empty'}}"
-        title="暂时没有找到匹配菜谱"
-        description="{{emptyMessage}}"
-        reason="当前食材或搜索条件没有匹配到菜谱。"
-        action-text="查看热门菜谱"
-        bind:actiontap="onShowPopular"
+        preset="noRecommendations"
+        bind:actiontap="goToIngredients"
+        bind:secondaryactiontap="onShowPopular"
       />
 
-      <view wx:elif="{{recipeStatus === 'initial' || recipeStatus === 'success'}}" class="recipe-grid">
-        <recipe-card
-          class="recipe-item"
-          wx:for="{{recipes}}"
-          wx:key="id"
-          tile="{{true}}"
-          recipe-id="{{item.id}}"
-          name="{{item.name}}"
-          description="{{item.description}}"
-          cover-image="{{item.coverImage}}"
-          match-rate-text="{{item.matchRateText}}"
-          time-text="{{item.timeText}}"
-          score-text="{{item.scoreText}}"
-          bind:taprecipe="onRecipeTap"
-        />
-      </view>
-    </block>
+      <scroll-view
+        wx:else
+        class="recipe-scroll"
+        scroll-x
+        enhanced
+        enable-flex
+        show-scrollbar="{{false}}"
+      >
+        <view class="recipe-row">
+          <view
+            class="recipe-card"
+            wx:for="{{recipes}}"
+            wx:key="id"
+            data-id="{{item.id}}"
+            bindtap="onRecipeTap"
+          >
+            <view class="recipe-cover-wrap">
+              <image class="recipe-cover" src="{{item.coverImage}}" mode="aspectFill"></image>
+              <view class="curated-badge">{{item.curatedText}}</view>
+            </view>
+            <view class="recipe-content">
+              <view class="recipe-name">{{item.name}}</view>
+              <view class="recipe-meta">
+                <text class="meta-tag">{{item.timeText}}</text>
+                <text class="meta-tag">{{item.difficultyText}}</text>
+                <text class="meta-tag meta-score">★ {{item.scoreText}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+
+      <view wx:if="{{hasSearched}}" class="clear-search" bindtap="onClearSearch">清除搜索，查看今日灵感</view>
+    </view>
   </view>
 </view>

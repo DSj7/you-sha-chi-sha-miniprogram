@@ -1,6 +1,6 @@
 {
-  "navigationBarTitleText": "推荐菜谱",
-  "navigationBarBackgroundColor": "#FFF8EF",
+  "navigationBarTitleText": "为你精选",
+  "navigationBarBackgroundColor": "#F7F3EE",
   "navigationBarTextStyle": "black",
   "usingComponents": {
     "loading-state": "/components/loading-state/index",

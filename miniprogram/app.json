@@ -15,16 +15,16 @@
     "pages/profile/index"
   ],
   "window": {
-    "navigationBarTitleText": "有啥吃啥",
-    "navigationBarBackgroundColor": "#FFF8EF",
+    "navigationBarTitleText": "知味厨房",
+    "navigationBarBackgroundColor": "#F7F3EE",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#FFF8EF",
+    "backgroundColor": "#F7F3EE",
     "backgroundTextStyle": "dark"
   },
   "tabBar": {
-    "color": "#8C7766",
-    "selectedColor": "#F47B20",
-    "backgroundColor": "#FFFFFF",
+    "color": "#7A716A",
+    "selectedColor": "#8C6A43",
+    "backgroundColor": "#FFFCF8",
     "borderStyle": "white",
     "list": [
       {
