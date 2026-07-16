@@ -79,7 +79,6 @@ interface IndexPageInstance {
 }
 
 const DEFAULT_RECIPE_COVER = '/assets/images/recipe-placeholder.png'
-const DEFAULT_POPULAR_RECIPE_ID = 'recipe_tomato_egg'
 const HOME_RECIPE_LIMIT = 6
 
 function getHomeLayoutMetrics(): Pick<HomePageData, 'statusBarHeight' | 'navBarHeight' | 'capsuleReserveWidth'> {
@@ -433,8 +432,16 @@ Page({
   goToHotRecipe(this: IndexPageInstance) {
     const firstRecipe = this.data.recipes[0]
 
+    if (!firstRecipe) {
+      wx.showToast({
+        title: '暂无主厨推荐',
+        icon: 'none'
+      })
+      return
+    }
+
     wx.navigateTo({
-      url: `/pages/recipe-detail/index?recipeId=${firstRecipe ? firstRecipe.id : DEFAULT_POPULAR_RECIPE_ID}`
+      url: `/pages/recipe-detail/index?recipeId=${firstRecipe.id}`
     })
   },
 

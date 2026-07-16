@@ -183,7 +183,7 @@ function toRecipeCardView(item: RecipeRecommendation): RecommendationCardView {
     ownedIngredients: ingredientPills(item.matchedIngredientIds, ingredientNameMap),
     missingIngredients: ingredientPills(missingIds, ingredientNameMap),
     alternativeSuggestions: suggestions.slice(0, 2),
-    aiReason: buildCuratedReason(item),
+    aiReason: item.aiReason || item.reason || buildCuratedReason(item),
     timeText: `${item.recipe.timeMinutes} 分钟`,
     difficultyText: DIFFICULTY_TEXT[item.recipe.difficulty],
     sourceText: SOURCE_TEXT[item.source] || 'BASIC CURATED',

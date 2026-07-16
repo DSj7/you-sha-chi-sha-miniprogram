@@ -610,14 +610,6 @@ Page({
     }
   },
 
-  onShareAppMessage(this: RecipeDetailPageInstance) {
-    return {
-      title: `${this.data.recipeName}｜料理指南`,
-      path: `/pages/recipe-detail/index?recipeId=${encodeURIComponent(this.data.recipeId)}`,
-      imageUrl: this.data.imageFailed ? undefined : this.data.coverImage
-    }
-  },
-
   onAskAiTap(this: RecipeDetailPageInstance) {
     if (!this.data.recipeId) {
       wx.showToast({

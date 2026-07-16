@@ -315,7 +315,7 @@ function toRecipeCardView(item: RecipeRecommendation): RecipeCardView {
     alternativeSuggestions: item.alternativeSuggestions && item.alternativeSuggestions.length > 0
       ? item.alternativeSuggestions
       : buildLocalAlternativeSuggestions(item, ingredientNameMap),
-    aiReason: buildCuratedReason(item),
+    aiReason: item.aiReason || item.reason || buildCuratedReason(item),
     timeText: `${recipe.timeMinutes} 分钟`,
     difficultyText: DIFFICULTY_TEXT[recipe.difficulty],
     sourceText,
