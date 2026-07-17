@@ -1,0 +1,28 @@
+<view class="step-card">
+  <view class="step-header">
+    <view class="step-progress">第 {{stepNumber}} / {{totalSteps}} 步</view>
+    <view class="step-rule" aria-hidden="true"></view>
+  </view>
+
+  <image
+    wx:if="{{image && !imageFailed}}"
+    class="step-image"
+    src="{{image}}"
+    mode="aspectFill"
+    binderror="onImageError"
+    aria-label="当前步骤示意图"
+  ></image>
+
+  <view class="step-copy">{{text}}</view>
+
+  <view wx:if="{{heatText || tips}}" class="step-guidance">
+    <view wx:if="{{heatText}}" class="guidance-block guidance-block--heat">
+      <view class="guidance-label">火候</view>
+      <view class="guidance-text">{{heatText}}</view>
+    </view>
+    <view wx:if="{{tips}}" class="guidance-block guidance-block--tips">
+      <view class="guidance-label">主厨提示</view>
+      <view class="guidance-text">{{tips}}</view>
+    </view>
+  </view>
+</view>

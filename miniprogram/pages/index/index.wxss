@@ -243,6 +243,34 @@
   margin-top: 42rpx;
 }
 
+.expiry-module {
+  margin-top: 32rpx;
+  padding: 28rpx;
+  border: 1rpx solid #e7dccf;
+  border-radius: 30rpx;
+  background: linear-gradient(145deg, #fffdf9, #f4ede3);
+  box-shadow: 0 12rpx 34rpx rgba(58, 47, 38, 0.06);
+}
+
+.expiry-module-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.expiry-kicker { color: #9b7b55; font-size: 17rpx; font-weight: 600; letter-spacing: 2rpx; }
+.expiry-title { margin-top: 7rpx; color: #302b27; font-family: "Songti SC", serif; font-size: 31rpx; font-weight: 600; }
+.expiry-link { flex: 0 0 auto; color: #8c6a43; font-size: 21rpx; }
+.expiry-item { display: flex; align-items: baseline; gap: 16rpx; margin-top: 20rpx; padding-top: 18rpx; border-top: 1rpx solid #ebe2d8; }
+.expiry-item-name { flex: 0 0 auto; color: #3a2f26; font-size: 24rpx; font-weight: 600; }
+.expiry-item-copy { color: #8b7662; font-size: 21rpx; line-height: 1.5; }
+.expired-summary, .expiry-error { margin-top: 18rpx; padding: 15rpx 18rpx; border-radius: 18rpx; background: #f8ece9; color: #9b6256; font-size: 20rpx; line-height: 1.55; }
+
+.shopping-reminder { display: flex; align-items: center; gap: 20rpx; margin-top: 22rpx; padding: 24rpx 26rpx; border: 1rpx solid #e7dccf; border-radius: 30rpx; background: #fffdf9; box-shadow: 0 12rpx 34rpx rgba(58,47,38,.06); }
+.shopping-reminder-mark { display: flex; flex: 0 0 72rpx; align-items: center; justify-content: center; width: 72rpx; height: 72rpx; border-radius: 22rpx; background: #f4ebdd; color: #8c6a43; font-size: 20rpx; font-weight: 700; }
+.shopping-reminder-copy { flex: 1; min-width: 0; }.shopping-reminder-kicker { color: #9b7b55; font-family: Georgia,serif; font-size: 16rpx; letter-spacing: 2rpx; }.shopping-reminder-title { margin-top: 5rpx; color: #302b27; font-size: 26rpx; font-weight: 650; }.shopping-reminder-desc { margin-top: 4rpx; color: #8b8178; font-size: 21rpx; }.shopping-reminder-arrow { color: #b9a790; font-family: serif; font-size: 40rpx; }
+
 .recommend-section {
   margin-top: 60rpx;
 }
@@ -361,6 +389,17 @@
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.recipe-reason {
+  display: -webkit-box;
+  margin-top: 8rpx;
+  overflow: hidden;
+  color: #8c6a43;
+  font-size: 19rpx;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .recipe-meta {

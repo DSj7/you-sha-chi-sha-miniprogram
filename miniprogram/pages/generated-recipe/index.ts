@@ -6,12 +6,14 @@ import type {
 import type { RecipeDifficulty } from '../../models/recipe'
 import { getIngredientsByIds } from '../../services/ingredient.service'
 import { generateRecipe } from '../../services/generated-recipe.service'
+import { startOrResumeCookingSessionStore } from '../../stores/cooking-session.store'
 import {
   readSelectedIngredientIds,
   toggleIngredientSelection
 } from '../../stores/ingredient.store'
 import { readUserProfile } from '../../stores/user.store'
 import { resolveFailureFeedback } from '../../utils/status-feedback'
+import { createGeneratedRecipeSnapshot } from '../../utils/recipe-snapshot'
 
 interface SelectOption {
   id: string
@@ -60,6 +62,7 @@ interface GeneratedRecipePageData {
   validationMessages: string[]
   generatedRecipeId: string
   recipe: GeneratedRecipeView | null
+  startingCooking: boolean
 }
 
 interface GeneratedRecipePageInstance {
@@ -227,7 +230,8 @@ Page({
     errorReason: '',
     validationMessages: [],
     generatedRecipeId: '',
-    recipe: null
+    recipe: null,
+    startingCooking: false
   },
 
   onLoad(this: GeneratedRecipePageInstance) {
@@ -360,7 +364,8 @@ Page({
       errorMessage: '',
       validationMessages: [],
       generatedRecipeId: '',
-      recipe: null
+      recipe: null,
+      startingCooking: false
     })
 
     const profile = await readUserProfile()
@@ -403,6 +408,46 @@ Page({
 
   onRetry(this: GeneratedRecipePageInstance) {
     this.onGenerate()
+  },
+
+  async onStartCooking(this: GeneratedRecipePageInstance) {
+    if (this.data.startingCooking || !this.data.generatedRecipeId || !this.data.recipe) {
+      return
+    }
+
+    this.setData({ startingCooking: true })
+
+    try {
+      const snapshot = createGeneratedRecipeSnapshot(
+        this.data.generatedRecipeId,
+        this.data.recipe
+      )
+      const result = await startOrResumeCookingSessionStore({
+        recipeId: this.data.generatedRecipeId,
+        recipeSource: 'generated',
+        recipeSnapshot: snapshot
+      })
+
+      if (!result.ok) {
+        this.setData({ startingCooking: false })
+        if (result.canReset) {
+          wx.navigateTo({
+            url: '/pages/cooking-mode/index?sessionId=repair-cooking-progress'
+          })
+          return
+        }
+        wx.showToast({ title: result.message, icon: 'none' })
+        return
+      }
+
+      this.setData({ startingCooking: false })
+      wx.navigateTo({
+        url: `/pages/cooking-mode/index?sessionId=${encodeURIComponent(result.data.session.id)}&resumed=${result.data.resumed ? '1' : '0'}`
+      })
+    } catch (_error) {
+      this.setData({ startingCooking: false })
+      wx.showToast({ title: '料理模式准备失败，请稍后再试', icon: 'none' })
+    }
   },
 
   onBackToForm(this: GeneratedRecipePageInstance) {

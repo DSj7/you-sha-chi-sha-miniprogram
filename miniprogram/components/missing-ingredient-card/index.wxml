@@ -1,0 +1,21 @@
+<view class="missing-card {{item.selected ? 'selected' : ''}}">
+  <view class="card-row" bindtap="onToggle">
+    <view class="select-dot">{{item.selected ? '✓' : ''}}</view>
+    <view class="ingredient-photo-wrap">
+      <image wx:if="{{item.image}}" class="ingredient-photo" src="{{item.image}}" mode="aspectFill"></image>
+      <text wx:else>{{item.icon}}</text>
+    </view>
+    <view class="ingredient-copy">
+      <view class="ingredient-name">{{item.name}}</view>
+      <view class="ingredient-amount">{{item.amount}}</view>
+    </view>
+    <view class="type-label">{{item.isSeasoning ? '调味' : '主料'}}</view>
+  </view>
+  <view wx:if="{{item.selected && item.alternatives.length}}" class="alternative-row">
+    <view class="alternative-label">更适合时可换为</view>
+    <view class="choice-list">
+      <view class="choice {{item.alternativeIndex === -1 ? 'active' : ''}}" catchtap="onUseOriginal">原食材</view>
+      <view wx:for="{{item.alternatives}}" wx:key="label" class="choice {{item.alternativeIndex === index ? 'active' : ''}}" data-index="{{index}}" catchtap="onUseAlternative">{{item.label}}</view>
+    </view>
+  </view>
+</view>

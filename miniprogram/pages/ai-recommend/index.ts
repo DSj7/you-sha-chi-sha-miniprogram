@@ -17,12 +17,6 @@ interface SelectedIngredientView {
   icon: string
 }
 
-interface IngredientPillView {
-  id: string
-  name: string
-  icon: string
-}
-
 interface RecommendationCardView {
   id: string
   name: string
@@ -30,9 +24,10 @@ interface RecommendationCardView {
   coverImage: string
   matchRateText: string
   tags: string[]
-  ownedIngredients: IngredientPillView[]
-  missingIngredients: IngredientPillView[]
-  alternativeSuggestions: string[]
+  ownedIngredientCount: number
+  missingIngredientCount: number
+  hasSubstitute: boolean
+  substituteText: string
   aiReason: string
   timeText: string
   difficultyText: string
@@ -102,14 +97,6 @@ function buildIngredientNameMap(item: RecipeRecommendation): Map<string, string>
   )
 }
 
-function ingredientPills(ids: string[], ingredientNameMap: Map<string, string>): IngredientPillView[] {
-  return ids.map((id) => ({
-    id,
-    name: ingredientNameMap.get(id) || ingredientById.get(id)?.name || id,
-    icon: ingredientById.get(id)?.icon || '·'
-  }))
-}
-
 function buildMenuTags(item: RecipeRecommendation): string[] {
   const tags = item.recipe.tags.slice(0, 2)
   const occasionTag = item.recipe.timeMinutes <= 20 ? '快手家常' : '适合晚餐'
@@ -164,14 +151,9 @@ function sourceClass(source: RecommendationSource): string {
 }
 
 function toRecipeCardView(item: RecipeRecommendation): RecommendationCardView {
-  const ingredientNameMap = buildIngredientNameMap(item)
-  const missingIds = uniqueIds([
-    ...item.missingRequiredIngredientIds,
-    ...item.missingSeasoningIds
-  ])
-  const suggestions = item.alternativeSuggestions && item.alternativeSuggestions.length > 0
-    ? item.alternativeSuggestions
-    : buildLocalAlternativeSuggestions(item, ingredientNameMap)
+  const substitutes = item.substituteSuggestions || []
+  const firstSubstitute = substitutes[0]
+  const expiryReason = item.signals?.find((signal) => signal.type === 'expiring-pantry')?.reason
 
   return {
     id: item.recipe.id,
@@ -180,10 +162,13 @@ function toRecipeCardView(item: RecipeRecommendation): RecommendationCardView {
     coverImage: item.recipe.image || DEFAULT_RECIPE_COVER,
     matchRateText: `${item.matchRate}%`,
     tags: buildMenuTags(item),
-    ownedIngredients: ingredientPills(item.matchedIngredientIds, ingredientNameMap),
-    missingIngredients: ingredientPills(missingIds, ingredientNameMap),
-    alternativeSuggestions: suggestions.slice(0, 2),
-    aiReason: item.aiReason || item.reason || buildCuratedReason(item),
+    ownedIngredientCount: Math.max(0, item.recipe.requiredIngredientIds.length - item.missingRequiredIngredientIds.length),
+    missingIngredientCount: item.missingRequiredIngredientIds.length,
+    hasSubstitute: substitutes.length > 0,
+    substituteText: firstSubstitute
+      ? `${firstSubstitute.missingIngredientName}可替换`
+      : '按原配方准备',
+    aiReason: expiryReason || item.aiReason || item.reason || buildCuratedReason(item),
     timeText: `${item.recipe.timeMinutes} 分钟`,
     difficultyText: DIFFICULTY_TEXT[item.recipe.difficulty],
     sourceText: SOURCE_TEXT[item.source] || 'BASIC CURATED',

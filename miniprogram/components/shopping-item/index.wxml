@@ -1,0 +1,14 @@
+<view class="shopping-item {{checked ? 'is-checked' : ''}}">
+  <view class="check-control" bindtap="onToggle">
+    <view class="check-circle">{{checked ? '✓' : ''}}</view>
+  </view>
+  <view class="item-main" bindtap="onToggle">
+    <view class="item-head">
+      <view class="item-name">{{name}}</view>
+      <view class="item-amount">{{quantityText}}</view>
+    </view>
+    <view class="item-source">来自：{{sourceText}}</view>
+    <view wx:if="{{note}}" class="item-note">{{note}}</view>
+  </view>
+  <view class="delete-action" catchtap="onDelete">删除</view>
+</view>

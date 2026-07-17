@@ -178,26 +178,10 @@
 
             <view class="reason-text">{{item.aiReason}}</view>
 
-            <view class="ingredient-block owned-block">
-              <view class="block-title">已有食材</view>
-              <view class="ingredient-row">
-                <view wx:for="{{item.ownedIngredients}}" wx:for-item="ingredient" wx:key="id" class="ingredient-pill owned-pill">
-                  <text class="ingredient-icon">{{ingredient.icon}}</text>
-                  <text>{{ingredient.name}}</text>
-                </view>
-                <view wx:if="{{item.ownedIngredients.length === 0}}" class="ingredient-pill owned-pill">暂无匹配</view>
-              </view>
-            </view>
-
-            <view class="ingredient-block missing-block">
-              <view class="block-title">仍需准备</view>
-              <view class="ingredient-row">
-                <view wx:for="{{item.missingIngredients}}" wx:for-item="ingredient" wx:key="id" class="ingredient-pill missing-pill">
-                  <text class="ingredient-icon">{{ingredient.icon}}</text>
-                  <text>{{ingredient.name}}</text>
-                </view>
-                <view wx:if="{{item.missingIngredients.length === 0}}" class="ingredient-pill missing-pill">无需额外准备</view>
-              </view>
+            <view class="availability-summary">
+              <view class="availability-item"><text class="availability-value">{{item.ownedIngredientCount}}</text><text class="availability-label">已有食材</text></view>
+              <view class="availability-item"><text class="availability-value warm">{{item.missingIngredientCount}}</text><text class="availability-label">仍需准备</text></view>
+              <view class="availability-item substitute-status {{item.hasSubstitute ? 'available' : ''}}"><text class="availability-value">{{item.hasSubstitute ? '有' : '—'}}</text><text class="availability-label">{{item.hasSubstitute ? item.substituteText : '替代方案'}}</text></view>
             </view>
 
             <button class="detail-button" data-id="{{item.id}}" bindtap="onRecipeTap">查看详情</button>

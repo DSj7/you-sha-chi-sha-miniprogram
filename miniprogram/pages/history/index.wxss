@@ -6,3 +6,17 @@
 .count-pill { display: inline-flex; margin-top: 20rpx; padding: 8rpx 18rpx; border-radius: var(--radius-pill); background: var(--color-primary-light); color: var(--color-primary-dark); font-size: 22rpx; font-weight: 600; }
 .page-content { position: relative; min-height: 520rpx; margin-top: -42rpx; padding: 30rpx 28rpx calc(52rpx + constant(safe-area-inset-bottom)); padding: 30rpx 28rpx calc(52rpx + env(safe-area-inset-bottom)); border-radius: 38rpx 38rpx 0 0; background: var(--color-background); }
 .recipe-list { display: flex; flex-direction: column; gap: 22rpx; }
+.feedback-list { display: flex; flex-direction: column; gap: 18rpx; }
+.feedback-card { padding: 26rpx; border: 1rpx solid var(--color-border-soft); border-radius: var(--radius-lg); background: linear-gradient(145deg,#fffdf9,#faf5ed); box-shadow: var(--shadow-soft); }
+.feedback-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20rpx; }
+.feedback-recipe-name { color: var(--color-text); font-family: "Songti SC", "STSong", serif; font-size: 30rpx; font-weight: 600; line-height: 1.35; }
+.feedback-date { margin-top: 7rpx; color: var(--color-text-secondary); font-size: 21rpx; }
+.feedback-rating { flex: 0 0 auto; color: var(--color-primary-dark); font-size: 25rpx; letter-spacing: 2rpx; }
+.feedback-tags { margin-top: 20rpx; color: var(--md-walnut-soft); font-size: 22rpx; font-weight: 600; line-height: 1.55; }
+.feedback-note { margin-top: 14rpx; padding: 18rpx; border-radius: var(--radius-md); background: rgba(181,138,82,.08); color: var(--color-text-secondary); font-size: 23rpx; line-height: 1.65; }
+.feedback-learning { display: inline-flex; margin-top: 18rpx; padding: 7rpx 14rpx; border-radius: var(--radius-pill); background: var(--color-success-light); color: var(--color-success); font-size: 20rpx; font-weight: 600; }
+.feedback-empty { padding: 64rpx 34rpx; border: 1rpx solid var(--color-border-soft); border-radius: var(--radius-lg); background: var(--color-surface); text-align: center; box-shadow: var(--shadow-soft); }
+.feedback-empty-mark { display: inline-flex; align-items: center; justify-content: center; width: 82rpx; height: 82rpx; border-radius: var(--radius-md); background: var(--color-primary-light); color: var(--color-primary-dark); font-size: 22rpx; font-weight: 600; }
+.feedback-empty-title { margin-top: 24rpx; color: var(--color-text); font-family: "Songti SC", "STSong", serif; font-size: 32rpx; font-weight: 600; }
+.feedback-empty-copy { margin: 12rpx auto 0; max-width: 520rpx; color: var(--color-text-secondary); font-size: 23rpx; line-height: 1.65; }
+.feedback-empty-action { width: 300rpx; height: 80rpx; margin-top: 28rpx; border-radius: var(--radius-pill); background: var(--md-walnut); color: var(--md-on-dark); font-size: 24rpx; font-weight: 600; line-height: 80rpx; box-shadow: var(--shadow-primary); }

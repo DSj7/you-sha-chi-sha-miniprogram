@@ -3,7 +3,27 @@ import type { RecipeDifficulty } from './recipe'
 
 export type UserProfileSyncStatus = 'synced' | 'dirty' | 'syncing' | 'error'
 
-export interface LocalUserProfile {
+export type PreferenceWeightMap = Record<string, number>
+export const USER_PREFERENCE_LEARNING_VERSION = 1
+
+export interface UserPreference {
+  tasteTags?: string[]
+  dislikedIngredientIds?: string[]
+  dislikedIngredients?: string[]
+  allergenTags?: string[]
+  dietTypes?: string[]
+  maxTimeMinutes?: number
+  maxDifficulty?: RecipeDifficulty
+  availableTools?: string[]
+  commonIngredientIds?: string[]
+  familySize?: number
+  ingredientWeights?: PreferenceWeightMap
+  recipeTagWeights?: PreferenceWeightMap
+  tasteSignalWeights?: PreferenceWeightMap
+  learningVersion?: number
+}
+
+export interface LocalUserProfile extends UserPreference {
   nickname: string
   avatarText: string
   slogan: string
@@ -17,6 +37,10 @@ export interface LocalUserProfile {
   availableTools: string[]
   commonIngredientIds: string[]
   familySize: number
+  ingredientWeights: PreferenceWeightMap
+  recipeTagWeights: PreferenceWeightMap
+  tasteSignalWeights: PreferenceWeightMap
+  learningVersion: number
   updatedAt: number
   lastSyncedAt?: number
   syncStatus: UserProfileSyncStatus

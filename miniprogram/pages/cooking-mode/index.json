@@ -1,0 +1,12 @@
+{
+  "navigationStyle": "custom",
+  "disableScroll": true,
+  "backgroundColor": "#F7F3EE",
+  "usingComponents": {
+    "cooking-step-card": "/components/cooking-step-card/index",
+    "step-timer": "/components/step-timer/index",
+    "feedback-modal": "/components/feedback-modal/index",
+    "loading-state": "/components/loading-state/index",
+    "error-state": "/components/error-state/index"
+  }
+}

@@ -1,24 +1,162 @@
 <view class="pantry-page">
   <view class="page-hero">
-    <view class="hero-kicker">家里的食材</view>
-    <view class="hero-title">冰箱库存</view>
-    <view class="hero-subtitle">在这里查看已添加食材，推荐时会优先使用。</view>
-    <view wx:if="{{!loading && !errorMessage}}" class="count-pill">{{count}} 种食材</view>
+    <view class="hero-kicker">YOUR PANTRY</view>
+    <view class="hero-title">冰箱食材</view>
+    <view class="hero-subtitle">记录手边的食材，让每一次推荐都更懂得惜味。</view>
+    <view wx:if="{{!loading && !errorMessage}}" class="count-pill">{{count}} 种正在储藏</view>
   </view>
 
   <view class="page-content">
-    <loading-state wx:if="{{loading}}" title="正在查看冰箱库存" description="整理已经添加的食材" />
-    <error-state wx:elif="{{errorMessage}}" title="食材清单暂时没有呈现" description="你的食材记录仍然保留，稍后可以继续整理。" reason="这次读取没有完成。" action-text="重新尝试" secondary-action-text="返回首页" bind:actiontap="onRetry" bind:secondaryactiontap="goHome" />
-    <empty-state wx:elif="{{empty}}" preset="noIngredientsSelected" bind:actiontap="goToIngredients" bind:secondaryactiontap="goToRanking" />
+    <loading-state wx:if="{{loading}}" title="正在整理冰箱" description="读取数量、保质期与备注" />
+    <error-state
+      wx:elif="{{errorMessage}}"
+      title="冰箱记录暂未呈现"
+      description="本地记录仍会保留，可以重新读取。"
+      reason="{{errorMessage}}"
+      action-text="重新尝试"
+      secondary-action-text="返回首页"
+      bind:actiontap="onRetry"
+      bind:secondaryactiontap="goHome"
+    />
     <block wx:else>
-      <view class="section-head">
-        <view><view class="section-title">现有食材</view><view class="section-desc">选择食材可调整储备清单</view></view>
-        <view class="manage-link" bindtap="goToIngredients">管理 ›</view>
+      <view wx:if="{{count > 0}}" class="expiry-overview card">
+        <view class="overview-copy">
+          <view class="overview-kicker">FRESHNESS NOTE</view>
+          <view class="overview-title">温柔照看每一份新鲜</view>
+          <view class="overview-desc">今天 {{todayCount}} · 明天 {{tomorrowCount}} · 3 天内 {{threeDayCount}}</view>
+        </view>
+        <view wx:if="{{expiredCount > 0}}" class="expired-note">{{expiredCount}} 份建议确认状态</view>
       </view>
-      <view class="ingredient-grid">
-        <ingredient-card wx:for="{{ingredients}}" wx:key="id" ingredient-id="{{item.id}}" name="{{item.name}}" icon="{{item.icon}}" image="{{item.image}}" selected="{{true}}" bind:cardtap="onIngredientTap" />
+
+      <view class="toolbar">
+        <search-bar
+          value="{{query}}"
+          placeholder="搜索食材或备注"
+          show-button="{{false}}"
+          bind:inputchange="onSearchInput"
+          bind:search="onSearchInput"
+        />
+        <button class="add-button" bindtap="openAddForm">＋ 添加食材</button>
       </view>
-      <button class="primary-button manage-button" bindtap="goToIngredients">添加或调整食材</button>
+
+      <scroll-view class="filter-scroll" scroll-x show-scrollbar="{{false}}">
+        <view class="filter-row">
+          <view
+            wx:for="{{expiryFilters}}"
+            wx:key="value"
+            class="filter-chip {{item.active ? 'filter-chip-active' : ''}}"
+            data-value="{{item.value}}"
+            bindtap="onExpiryFilterTap"
+          >{{item.label}}</view>
+        </view>
+      </scroll-view>
+
+      <view class="sort-row">
+        <text class="sort-label">排序</text>
+        <view
+          wx:for="{{sortOptions}}"
+          wx:key="value"
+          class="sort-option {{item.active ? 'sort-option-active' : ''}}"
+          data-value="{{item.value}}"
+          bindtap="onSortTap"
+        >{{item.label}}</view>
+      </view>
+
+      <empty-state
+        wx:if="{{empty}}"
+        eyebrow="YOUR FIRST INGREDIENT"
+        title="把第一份食材放进冰箱"
+        description="记录数量和保质期，推荐时会优先照顾快过期的食材。"
+        action-text="添加第一份食材"
+        secondary-action-text="从食材库选择"
+        bind:actiontap="openAddForm"
+        bind:secondaryactiontap="goToIngredients"
+      />
+
+      <empty-state
+        wx:elif="{{searchEmpty}}"
+        eyebrow="PANTRY SEARCH"
+        title="没有找到这份食材"
+        description="换一个名称，或切回“全部”继续查看。"
+        action-text="添加食材"
+        bind:actiontap="openAddForm"
+      />
+
+      <view wx:else class="pantry-list">
+        <view wx:for="{{items}}" wx:key="id" class="pantry-card card">
+          <view class="item-main">
+            <view class="ingredient-icon">{{item.icon}}</view>
+            <view class="item-copy">
+              <view class="item-title-row">
+                <view class="item-name">{{item.name}}</view>
+                <view class="quantity-pill">{{item.quantityText}}</view>
+              </view>
+              <view class="item-meta">{{item.categoryName}} · {{item.addedText}}</view>
+              <view class="expiry-line {{item.expiryClass}}">
+                <text class="expiry-dot"></text>
+                <text>{{item.expiryLabel}}</text>
+                <text wx:if="{{item.expiryReminder}}"> · {{item.expiryReminder}}</text>
+              </view>
+              <view wx:if="{{item.note}}" class="item-note">“{{item.note}}”</view>
+            </view>
+          </view>
+          <view class="item-actions">
+            <button class="item-action" data-id="{{item.id}}" bindtap="onEditTap">编辑</button>
+            <button class="item-action" data-id="{{item.id}}" bindtap="onMarkUsed">已用完</button>
+            <button class="item-action item-action-danger" data-id="{{item.id}}" bindtap="onDeleteTap">删除</button>
+          </view>
+        </view>
+      </view>
     </block>
+  </view>
+
+  <view wx:if="{{formVisible}}" class="form-mask" catchtouchmove="noop">
+    <view class="form-sheet">
+      <view class="form-head">
+        <view><view class="form-kicker">PANTRY RECORD</view><view class="form-title">{{formTitle}}</view></view>
+        <view class="form-close" bindtap="closeForm">×</view>
+      </view>
+
+      <view class="form-field">
+        <view class="field-label">食材</view>
+        <picker range="{{ingredientNames}}" value="{{ingredientIndex}}" disabled="{{!!editingId}}" bindchange="onIngredientChange">
+          <view class="picker-control {{editingId ? 'control-disabled' : ''}}">{{ingredientNames[ingredientIndex]}} <text>⌄</text></view>
+        </picker>
+      </view>
+
+      <view class="form-grid">
+        <view class="form-field">
+          <view class="field-label">数量</view>
+          <input class="text-control" type="digit" value="{{formQuantity}}" placeholder="1" bindinput="onQuantityInput" />
+        </view>
+        <view class="form-field">
+          <view class="field-label">单位</view>
+          <picker range="{{unitNames}}" value="{{unitIndex}}" bindchange="onUnitChange">
+            <view class="picker-control">{{unitNames[unitIndex]}} <text>⌄</text></view>
+          </picker>
+        </view>
+      </view>
+
+      <view class="form-field">
+        <view class="field-label">保质期</view>
+        <view class="date-row">
+          <picker class="date-picker" mode="date" value="{{formExpireDate}}" bindchange="onExpireDateChange">
+            <view class="picker-control">{{formExpireDate || '不设置保质期'}} <text>⌄</text></view>
+          </picker>
+          <view wx:if="{{formExpireDate}}" class="clear-date" bindtap="clearExpireDate">清除</view>
+        </view>
+        <view class="field-help">没有保质期也可参与推荐，但不会触发临期提醒。</view>
+      </view>
+
+      <view class="form-field">
+        <view class="field-label">备注</view>
+        <textarea class="note-control" maxlength="200" value="{{formNote}}" placeholder="例如：已开封、放在冷藏上层" bindinput="onNoteInput"></textarea>
+      </view>
+
+      <view class="form-actions">
+        <button class="secondary-button" bindtap="closeForm" disabled="{{saving}}">取消</button>
+        <button class="primary-button" bindtap="onSaveItem" loading="{{saving}}" disabled="{{saving}}">保存库存</button>
+      </view>
+    </view>
   </view>
 </view>

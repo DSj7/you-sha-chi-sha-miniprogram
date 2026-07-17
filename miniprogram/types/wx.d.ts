@@ -44,7 +44,9 @@ declare namespace wx {
 
   function getSystemInfoSync(): SystemInfo
   function getStorageSync<T = unknown>(key: string): T | ''
+  function getStorageInfoSync(): { keys: string[]; currentSize?: number; limitSize?: number }
   function setStorageSync<T = unknown>(key: string, value: T): void
+  function removeStorageSync(key: string): void
   function navigateTo(options: { url: string }): void
   function navigateBack(options?: { delta?: number }): void
   function switchTab(options: { url: string }): void

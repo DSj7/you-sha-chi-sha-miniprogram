@@ -3,7 +3,9 @@ import type { Recipe } from '../models/recipe'
 import type { RecipeRecommendation } from '../models/recommendation'
 import { getAiRecommendations, mergeAiRecommendations, toAiRecommendationCandidates } from './ai.service'
 import { getIngredientsByIds, searchIngredients } from './ingredient.service'
+import { getRecommendationPantryItems } from './pantry.service'
 import {
+  calculateRecommendation,
   recommendRecipes,
   type RecommendationScoreOptions
 } from '../utils/recommend'
@@ -16,6 +18,15 @@ export async function getAllRecipes(): Promise<Recipe[]> {
 
 export async function getRecipeById(id: string): Promise<Recipe | null> {
   return mockRecipes.find((recipe) => recipe.id === id) || null
+}
+
+export async function getRecipeAvailability(
+  id: string,
+  selectedIngredientIds: string[],
+  options: RecommendationScoreOptions = {}
+): Promise<RecipeRecommendation | null> {
+  const recipe = await getRecipeById(id)
+  return recipe ? calculateRecommendation(recipe, selectedIngredientIds, options) : null
 }
 
 export async function getRecipesByIds(ids: string[]): Promise<Recipe[]> {
@@ -52,9 +63,11 @@ export async function getRecommendedRecipes(
   selectedIngredientIds: string[],
   options: RecommendationScoreOptions = {}
 ): Promise<RecipeRecommendation[]> {
+  const pantryItems = options.pantryItems || await getRecommendationPantryItems()
   const localRecommendations = recommendRecipes(mockRecipes, {
     ingredientIds: selectedIngredientIds,
-    ...options
+    ...options,
+    pantryItems
   }).slice(0, AI_RECOMMEND_CANDIDATE_LIMIT)
 
   if (localRecommendations.length === 0) {
@@ -69,28 +82,21 @@ export async function getRecommendedRecipes(
     preference: options
   })
 
-  return mergeAiRecommendations(localRecommendations, aiResponse)
+  return mergeAiRecommendations(localRecommendations, aiResponse, options)
 }
 
 export async function getPopularRecipes(
   limit = 12,
   options: RecommendationScoreOptions = {}
 ): Promise<RecipeRecommendation[]> {
+  const pantryItems = options.pantryItems || await getRecommendationPantryItems()
   const recommendations = recommendRecipes(mockRecipes, {
     ingredientIds: [],
-    ...options
+    ...options,
+    pantryItems
   })
 
-  return recommendations
-    .sort((a, b) => {
-      const hotGap = (b.recipe.score * 100 + b.recipe.cookedCount / 10) - (a.recipe.score * 100 + a.recipe.cookedCount / 10)
-      if (hotGap !== 0) {
-        return hotGap
-      }
-
-      return a.recipe.timeMinutes - b.recipe.timeMinutes
-    })
-    .slice(0, limit)
+  return recommendations.slice(0, limit)
 }
 
 export async function searchRecipes(
@@ -106,6 +112,8 @@ export async function searchRecipes(
       ? getRecommendedRecipes(selectedIngredientIds, options).then((items) => items.slice(0, limit))
       : getPopularRecipes(limit, options)
   }
+
+  const pantryItems = options.pantryItems || await getRecommendationPantryItems()
 
   const ingredientIdsByQuery = (await searchIngredients(normalizedQuery))
     .map((ingredient) => ingredient.id)
@@ -134,12 +142,14 @@ export async function searchRecipes(
   if (selectedIngredientIds.length > 0) {
     return recommendRecipes(matchedRecipes, {
       ingredientIds: selectedIngredientIds,
-      ...options
+      ...options,
+      pantryItems
     }).slice(0, limit)
   }
 
   return recommendRecipes(matchedRecipes, {
     ingredientIds: [],
-    ...options
+    ...options,
+    pantryItems
   }).slice(0, limit)
 }

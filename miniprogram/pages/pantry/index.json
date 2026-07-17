@@ -3,7 +3,7 @@
   "navigationBarBackgroundColor": "#F7F3EE",
   "navigationBarTextStyle": "black",
   "usingComponents": {
-    "ingredient-card": "/components/ingredient-card/index",
+    "search-bar": "/components/search-bar/index",
     "loading-state": "/components/loading-state/index",
     "error-state": "/components/error-state/index",
     "empty-state": "/components/empty-state/index"

@@ -1,0 +1,44 @@
+<view wx:if="{{hasDuration}}" class="timer-card timer-card--{{normalizedStatus}}">
+  <view class="timer-heading">
+    <view>
+      <view class="timer-eyebrow">{{activeStepNumber > 0 ? '第 ' + activeStepNumber + ' 步计时' : '步骤计时'}}</view>
+      <view class="timer-status">{{statusText}}</view>
+    </view>
+    <view class="timer-indicator" aria-hidden="true"></view>
+  </view>
+
+  <view class="timer-display" aria-label="剩余时间 {{displayTime}}">{{displayTime}}</view>
+
+  <view class="timer-actions">
+    <button
+      wx:if="{{normalizedStatus === 'idle'}}"
+      class="timer-button timer-button--primary"
+      disabled="{{disabled}}"
+      bindtap="onStart"
+      aria-label="开始计时"
+    >开始计时</button>
+    <button
+      wx:elif="{{normalizedStatus === 'running'}}"
+      class="timer-button timer-button--primary"
+      disabled="{{disabled}}"
+      bindtap="onPause"
+      aria-label="暂停计时"
+    >暂停</button>
+    <button
+      wx:elif="{{normalizedStatus === 'paused'}}"
+      class="timer-button timer-button--primary"
+      disabled="{{disabled}}"
+      bindtap="onResume"
+      aria-label="继续计时"
+    >继续</button>
+    <view wx:else class="timer-finished-text">可以进入下一步了</view>
+
+    <button
+      wx:if="{{normalizedStatus !== 'idle'}}"
+      class="timer-button timer-button--secondary"
+      disabled="{{disabled}}"
+      bindtap="onReset"
+      aria-label="重置计时"
+    >重置</button>
+  </view>
+</view>

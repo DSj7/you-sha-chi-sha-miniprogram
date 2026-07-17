@@ -256,6 +256,7 @@
       <view class="storage-note">
         菜单编号：{{generatedRecipeId}}。这份定制菜单已为你单独保存。
       </view>
+      <button class="primary-button cooking-entry-button" loading="{{startingCooking}}" disabled="{{startingCooking}}" bindtap="onStartCooking">{{startingCooking ? '正在准备料理模式' : '开始料理'}}</button>
       <button class="primary-button" bindtap="onBackToForm">再定制一份</button>
       <button class="secondary-button" bindtap="goToBasicRecommendations">查看主厨推荐</button>
     </view>

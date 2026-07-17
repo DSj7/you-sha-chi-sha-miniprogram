@@ -10,11 +10,17 @@ import type {
   RecognizedIngredient
 } from '../models/ai'
 import type { RecipeRecommendation } from '../models/recommendation'
+import type { RecipeSubstitution } from '../models/substitution'
+import type { UserPreference } from '../models/user'
 import {
   AI_GATEWAY_FUNCTION_NAME,
   getAiMode,
   hasCloudAiRuntime
 } from '../utils/ai-config'
+import {
+  filterSafeSubstituteSuggestions,
+  substitutionChefSummary
+} from '../utils/substitution'
 
 function clampConfidence(value: number): number {
   if (!Number.isFinite(value)) {
@@ -233,12 +239,13 @@ function buildAlternativeSuggestions(
 }
 
 function buildLocalAlternativeSuggestions(item: RecipeRecommendation): string[] {
-  const candidate = toCandidate(item)
+  const suggestions = item.substituteSuggestions || []
 
-  return buildAlternativeSuggestions(
-    candidate.missingRequiredIngredientNames,
-    candidate.missingSeasoningNames
-  )
+  if (suggestions.length > 0) {
+    return suggestions.map(substitutionChefSummary)
+  }
+
+  return buildAlternativeSuggestions([], [])
 }
 
 function getMockRecommendations(input: AiRecommendationServiceInput): ApiResponse<AiRecommendation[]> {
@@ -273,6 +280,34 @@ function getMockRecommendations(input: AiRecommendationServiceInput): ApiRespons
     data: items,
     message: 'mock ai recommendations'
   }
+}
+
+function normalizeAiSubstituteSuggestions(value: unknown): RecipeSubstitution[] {
+  if (!Array.isArray(value)) {
+    return []
+  }
+
+  return value.map((item): RecipeSubstitution => {
+    const raw = item as Partial<RecipeSubstitution>
+    return {
+      missingIngredientId: typeof raw.missingIngredientId === 'string' ? raw.missingIngredientId : '',
+      missingIngredientName: typeof raw.missingIngredientName === 'string' ? raw.missingIngredientName.trim() : '',
+      substituteIngredientIds: Array.isArray(raw.substituteIngredientIds)
+        ? raw.substituteIngredientIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+        : [],
+      substituteText: typeof raw.substituteText === 'string' ? raw.substituteText.trim() : '',
+      explanation: typeof raw.explanation === 'string' ? raw.explanation.trim() : '',
+      impact: typeof raw.impact === 'string' ? raw.impact.trim() : '',
+      source: 'ai' as const,
+      risk: raw.risk === 'high' || raw.risk === 'medium' ? raw.risk : 'low'
+    }
+  }).filter((item) => (
+    item.missingIngredientId
+    && item.missingIngredientName
+    && item.substituteText
+    && item.explanation
+    && item.impact
+  ))
 }
 
 function normalizeCloudData(value: unknown): ApiResponse<AiRecommendation[]> {
@@ -314,6 +349,7 @@ function normalizeCloudData(value: unknown): ApiResponse<AiRecommendation[]> {
         alternativeSuggestions: Array.isArray(raw.alternativeSuggestions)
           ? raw.alternativeSuggestions.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
           : [],
+        substituteSuggestions: normalizeAiSubstituteSuggestions(raw.substituteSuggestions),
         confidence: clampConfidence(typeof raw.confidence === 'number' ? raw.confidence : 0.7),
         tags: Array.isArray(raw.tags) ? raw.tags.filter((tag): tag is string => typeof tag === 'string') : undefined
       }
@@ -504,7 +540,8 @@ export async function getAiRecommendations(
 
 export function mergeAiRecommendations(
   localItems: RecipeRecommendation[],
-  aiResponse: ApiResponse<AiRecommendation[]>
+  aiResponse: ApiResponse<AiRecommendation[]>,
+  preference: UserPreference = {}
 ): RecipeRecommendation[] {
   if (!aiResponse.ok) {
     return localItems.map((item) => ({
@@ -526,12 +563,29 @@ export function mergeAiRecommendations(
     }
 
     usedIds.add(aiItem.recipeId)
+    const expirySignal = localItem.signals?.find((signal) => signal.type === 'expiring-pantry')
+    const localSubstitutes = localItem.substituteSuggestions || []
+    const aiSubstitutes = filterSafeSubstituteSuggestions(
+      aiItem.substituteSuggestions || [],
+      [...localItem.missingRequiredIngredientIds, ...localItem.missingSeasoningIds],
+      preference
+    )
+    const aiMissingIds = new Set(aiSubstitutes.map((item) => item.missingIngredientId))
+    const substituteSuggestions = aiSubstitutes.length > 0
+      ? [
+        ...aiSubstitutes,
+        ...localSubstitutes.filter((item) => !aiMissingIds.has(item.missingIngredientId))
+      ]
+      : localSubstitutes
     merged.push({
       ...localItem,
-      reason: aiItem.reason || localItem.reason,
+      reason: expirySignal?.reason || aiItem.reason || localItem.reason,
       aiReason: aiItem.reason || undefined,
-      alternativeSuggestions: aiItem.alternativeSuggestions.length > 0
-        ? aiItem.alternativeSuggestions
+      // AI 的旧协议只有不可校验的纯文本。页面只展示经过本地 ID、过敏和偏好
+      // 复核的结构化替代建议，AI 文本保留在推荐理由中，不作为可操作替代项。
+      substituteSuggestions,
+      alternativeSuggestions: substituteSuggestions.length > 0
+        ? substituteSuggestions.map(substitutionChefSummary)
         : buildLocalAlternativeSuggestions(localItem),
       provider: source === 'ai' ? 'cloud' : 'mock',
       source

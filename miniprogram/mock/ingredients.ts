@@ -97,6 +97,10 @@ export const mockIngredients: Ingredient[] = [
     aliases: ['小葱', '葱'],
     isSeasoning: true
   }),
+  item('ing_scallion', '大葱', 'common', '🌿', {
+    aliases: ['葱白', '京葱'],
+    isSeasoning: true
+  }),
   item('ing_garlic', '大蒜', 'common', '🧄', {
     aliases: ['蒜', '蒜瓣'],
     isSeasoning: true
@@ -218,6 +222,7 @@ export const mockIngredients: Ingredient[] = [
   item('ing_firm_tofu', '老豆腐', 'soy', '◻️', { aliases: ['北豆腐'], allergenTags: ['soy'] }),
   item('ing_soy_sprout', '黄豆芽', 'soy', '🌱', { aliases: ['豆芽'], allergenTags: ['soy'] }),
   item('ing_soybean', '黄豆', 'soy', '🫘', { aliases: ['大豆'], allergenTags: ['soy'] }),
+  item('ing_unsweetened_soy_milk', '无糖豆浆', 'soy', '🥛', { aliases: ['豆浆'], allergenTags: ['soy'] }),
   item('ing_qianye_tofu', '千页豆腐', 'soy', '◻️', { aliases: ['千叶豆腐'], allergenTags: ['soy'] }),
 
   item('ing_flour', '面粉', 'grain', '🌾', { aliases: ['小麦粉'], allergenTags: ['gluten'] }),
@@ -248,6 +253,7 @@ export const mockIngredients: Ingredient[] = [
   item('ing_seaweed', '紫菜', 'dry_frozen', '🌊', { aliases: ['海苔'], allergenTags: ['seafood'] }),
 
   item('ing_cooking_oil', '食用油', 'seasoning', '🫙', { aliases: ['植物油', '色拉油'] }),
+  item('ing_olive_oil', '橄榄油', 'seasoning', '🫒', { aliases: ['初榨橄榄油'] }),
   item('ing_salt', '盐', 'seasoning', '🧂', { aliases: ['食盐'] }),
   item('ing_sugar', '白糖', 'seasoning', '🍬', { aliases: ['糖'] }),
   item('ing_soy_sauce', '生抽', 'seasoning', '🫙', { aliases: ['酱油'], allergenTags: ['soy', 'gluten'] }),
@@ -261,6 +267,8 @@ export const mockIngredients: Ingredient[] = [
   }),
   item('ing_chili_oil', '辣椒油', 'seasoning', '🌶️', { aliases: ['红油'] }),
   item('ing_cornstarch', '淀粉', 'seasoning', '🥣', { aliases: ['生粉', '玉米淀粉'] }),
+  item('ing_honey', '蜂蜜', 'seasoning', '🍯', { aliases: ['蜜糖'] }),
+  item('ing_sweetener', '代糖', 'seasoning', '◇', { aliases: ['甜味剂', '赤藓糖醇'] }),
   item('ing_black_pepper', '黑胡椒', 'seasoning', '⚫', { aliases: ['黑椒'] }),
   item('ing_five_spice', '五香粉', 'seasoning', '🥣', { aliases: ['五香料'] }),
   item('ing_cumin', '孜然', 'seasoning', '🥣', { aliases: ['孜然粉'] }),

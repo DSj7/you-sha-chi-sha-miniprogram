@@ -1,6 +1,9 @@
 import { mockIngredients } from '../mock/ingredients'
+import type { PantryItem } from '../models/pantry'
 import type { Recipe, RecipeDifficulty } from '../models/recipe'
 import type { RecipeRecommendation } from '../models/recommendation'
+import { getExpiryRecommendationBonus } from './expiry'
+import { getSubstituteSuggestions, hasOwnedSubstitute } from './substitution'
 
 export interface RecommendInput {
   ingredientIds: string[]
@@ -15,6 +18,10 @@ export interface RecommendInput {
   commonIngredientIds?: string[]
   familySize?: number
   recentRecipeIds?: string[]
+  pantryItems?: PantryItem[]
+  ingredientWeights?: Record<string, number>
+  recipeTagWeights?: Record<string, number>
+  tasteSignalWeights?: Record<string, number>
 }
 
 export type RecommendationScoreOptions = Omit<RecommendInput, 'ingredientIds'>
@@ -35,6 +42,10 @@ interface NormalizedRecommendInput {
   commonIngredientSet: Set<string>
   familySize?: number
   recentRecipeSet: Set<string>
+  pantryItems: PantryItem[]
+  ingredientWeights: Record<string, number>
+  recipeTagWeights: Record<string, number>
+  tasteSignalWeights: Record<string, number>
 }
 
 const DIFFICULTY_SCORE: Record<RecipeDifficulty, number> = {
@@ -74,6 +85,15 @@ function normalizeIds(ids: string[] = []): string[] {
   )
 }
 
+function normalizeWeightMap(value: Record<string, number> | undefined): Record<string, number> {
+  if (!value) return {}
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key, weight]) => key.trim() && Number.isFinite(weight))
+      .map(([key, weight]) => [key.trim().toLowerCase(), Math.max(-5, Math.min(5, weight))])
+  )
+}
+
 function isSeasoningId(id: string): boolean {
   return ingredientById.get(id)?.isSeasoning === true
 }
@@ -102,7 +122,11 @@ function normalizeInput(input: RecommendInput): NormalizedRecommendInput {
     dietTypeSet: new Set((input.dietTypes || []).map(normalizeText).filter(Boolean)),
     commonIngredientSet: new Set(normalizeIds(input.commonIngredientIds || [])),
     familySize: input.familySize,
-    recentRecipeSet: new Set(input.recentRecipeIds || [])
+    recentRecipeSet: new Set(input.recentRecipeIds || []),
+    pantryItems: Array.isArray(input.pantryItems) ? input.pantryItems : [],
+    ingredientWeights: normalizeWeightMap(input.ingredientWeights),
+    recipeTagWeights: normalizeWeightMap(input.recipeTagWeights),
+    tasteSignalWeights: normalizeWeightMap(input.tasteSignalWeights)
   }
 }
 
@@ -280,7 +304,59 @@ function preferenceScore(recipe: Recipe, options: RecommendationScoreOptions): n
     score -= Math.max(4, 12 - index * 2)
   }
 
-  return score
+  const ingredientWeights = normalizeWeightMap(options.ingredientWeights)
+  const tagWeights = normalizeWeightMap(options.recipeTagWeights)
+  const signalWeights = normalizeWeightMap(options.tasteSignalWeights)
+  const recipeText = [
+    recipe.name,
+    recipe.description,
+    recipe.category,
+    ...recipe.tags
+  ].join(' ').toLowerCase()
+  const ingredientIds = recipeIngredientIds(recipe)
+
+  score += (tagWeights[`recipe:${recipe.id}`] || 0) * 4
+  score += recipe.tags.reduce((sum, tag) => sum + (tagWeights[normalizeText(tag)] || 0) * 2, 0)
+  score += ingredientIds.reduce((sum, id) => sum + (ingredientWeights[id] || 0) * 1.5, 0)
+
+  const isSpicy = /辣|麻婆|川味|香辣|spicy/.test(recipeText)
+    || ingredientIds.some((id) => /chili|peppercorn|doubanjiang|hotpot_base/.test(id))
+  const isRich = /重口|浓香|红烧|酱香|rich/.test(recipeText)
+    || ingredientIds.some((id) => /dark_soy_sauce|soy_sauce|oyster_sauce|doubanjiang|hotpot_base|fermented_black_bean/.test(id))
+  const isLight = recipe.category === 'light' || /清淡|少油|light/.test(recipeText)
+
+  if (isSpicy) score += (signalWeights.spicy || 0) * 3
+  if (isRich) score += (signalWeights.rich || 0) * 3
+  if (isLight) score += (signalWeights.light || 0) * 3
+  score += (signalWeights[`difficulty:${recipe.difficulty}`] || 0) * 3
+  if (recipe.timeMinutes <= 20) score += (signalWeights['duration:short'] || 0) * 3
+  if (recipe.timeMinutes >= 40) score += (signalWeights['duration:long'] || 0) * 3
+
+  return Math.max(-24, Math.min(24, score))
+}
+
+function expiryScore(
+  recipe: Recipe,
+  options: RecommendationScoreOptions
+): { score: number; ingredientIds: string[]; reason: string } {
+  const recipeIds = new Set(recipeIngredientIds(recipe))
+  const dislikedIds = new Set(normalizeIds(options.dislikedIngredientIds || []))
+  const matched = (options.pantryItems || [])
+    .filter((item) => item.status === 'active')
+    .filter((item) => recipeIds.has(item.ingredientId) && !dislikedIds.has(item.ingredientId))
+    .map((item) => ({ item, bonus: getExpiryRecommendationBonus(item) }))
+    .filter(({ bonus }) => bonus > 0)
+    .sort((a, b) => b.bonus - a.bonus || a.item.updatedAt - b.item.updatedAt)
+
+  const score = Math.min(12, matched.reduce((sum, entry) => sum + Math.min(4, entry.bonus), 0))
+  const ingredientIds = matched.map((entry) => entry.item.ingredientId)
+  const names = matched.map((entry) => entry.item.name).filter(Boolean)
+
+  return {
+    score,
+    ingredientIds,
+    reason: names.length > 0 ? `优先使用即将过期的${names.slice(0, 2).join('、')}` : ''
+  }
 }
 
 function calculateMatchRate(params: {
@@ -373,7 +449,6 @@ export function calculateRecommendation(
   const selectedIds = normalizeIds(selectedIngredientIds)
   const selectedSet = new Set(selectedIds)
   const selectedMainIds = selectedIds.filter((id) => !isSeasoningId(id))
-  const selectedMainSet = new Set(selectedMainIds)
   const mainIds = recipeMainIngredientIds(recipe)
   const optionalIds = recipeOptionalIngredientIds(recipe)
   const seasoningIds = recipeSeasoningIds(recipe)
@@ -389,6 +464,14 @@ export function calculateRecommendation(
   ])
   const missingRequiredIngredientIds = getMissingIds(mainIds, selectedSet)
   const missingSeasoningIds = getMissingIds(seasoningIds, selectedSet)
+  const substituteSuggestions = getSubstituteSuggestions(
+    [...missingRequiredIngredientIds, ...missingSeasoningIds],
+    options
+  )
+  const ownedSubstituteCount = substituteSuggestions.filter((suggestion) => (
+    missingRequiredIngredientIds.includes(suggestion.missingIngredientId)
+    && hasOwnedSubstitute(suggestion, selectedIds)
+  )).length
   const matchRate = calculateMatchRate({
     mainMatchedCount: matchedMainIngredientIds.length,
     mainCount: mainIds.length,
@@ -397,7 +480,7 @@ export function calculateRecommendation(
     usedUserMainCount: usedUserMainIds.length,
     selectedMainCount: selectedMainIds.length
   })
-  const matchScore = calculateMatchScore({
+  const baseMatchScore = calculateMatchScore({
     recipe,
     selectedMainCount: selectedMainIds.length,
     mainCount: mainIds.length,
@@ -412,6 +495,16 @@ export function calculateRecommendation(
     maxDifficulty: options.maxDifficulty,
     preferenceBonus: preferenceScore(recipe, options)
   })
+  const expiring = expiryScore(recipe, options)
+  const matchScore = clampScore(baseMatchScore + expiring.score + Math.min(8, ownedSubstituteCount * 4))
+  const baseReason = buildReason({
+    selectedMainCount: selectedMainIds.length,
+    mainMatchedCount: matchedMainIngredientIds.length,
+    mainCount: mainIds.length,
+    optionalMatchedCount: matchedOptionalIngredientIds.length,
+    missingMainIngredientIds: missingRequiredIngredientIds,
+    matchRate
+  })
 
   return {
     recipe,
@@ -420,14 +513,15 @@ export function calculateRecommendation(
     matchedIngredientIds,
     missingRequiredIngredientIds,
     missingSeasoningIds,
-    reason: buildReason({
-      selectedMainCount: selectedMainIds.length,
-      mainMatchedCount: matchedMainIngredientIds.length,
-      mainCount: mainIds.length,
-      optionalMatchedCount: matchedOptionalIngredientIds.length,
-      missingMainIngredientIds: missingRequiredIngredientIds,
-      matchRate
-    }),
+    substituteSuggestions,
+    reason: expiring.reason || baseReason,
+    signals: expiring.score > 0
+      ? [{
+        type: 'expiring-pantry',
+        score: expiring.score,
+        reason: expiring.reason
+      }]
+      : undefined,
     source: 'rule'
   }
 }
@@ -440,12 +534,23 @@ function coverageRate(item: RecipeRecommendation): number {
   return ratio(mainMatchedCount(item), recipeMainIngredientIds(item.recipe).length)
 }
 
+function substitutableMissingCount(item: RecipeRecommendation): number {
+  return item.substituteSuggestions.filter((suggestion) => (
+    item.missingRequiredIngredientIds.includes(suggestion.missingIngredientId)
+  )).length
+}
+
 function compareRecommendation(a: RecipeRecommendation, b: RecipeRecommendation): number {
   const aFull = a.missingRequiredIngredientIds.length === 0
   const bFull = b.missingRequiredIngredientIds.length === 0
 
   if (aFull !== bFull) {
     return aFull ? -1 : 1
+  }
+
+  const substitutionGap = substitutableMissingCount(b) - substitutableMissingCount(a)
+  if (substitutionGap !== 0) {
+    return substitutionGap
   }
 
   const mainMatchedGap = mainMatchedCount(b) - mainMatchedCount(a)
@@ -502,7 +607,11 @@ export function recommendRecipes(recipes: Recipe[], input: RecommendInput): Reci
       dietTypes: Array.from(normalizedInput.dietTypeSet),
       commonIngredientIds: Array.from(normalizedInput.commonIngredientSet),
       familySize: normalizedInput.familySize,
-      recentRecipeIds: Array.from(normalizedInput.recentRecipeSet)
+      recentRecipeIds: Array.from(normalizedInput.recentRecipeSet),
+      pantryItems: normalizedInput.pantryItems,
+      ingredientWeights: normalizedInput.ingredientWeights,
+      recipeTagWeights: normalizedInput.recipeTagWeights,
+      tasteSignalWeights: normalizedInput.tasteSignalWeights
     }))
 
   if (normalizedInput.mainIngredientIds.length === 0 && normalizedInput.ingredientIds.length > 0) {
@@ -511,8 +620,14 @@ export function recommendRecipes(recipes: Recipe[], input: RecommendInput): Reci
 
   if (normalizedInput.mainIngredientIds.length === 0) {
     return [...recommendations].sort((a, b) => {
+      const expiryGap = (b.signals?.find((signal) => signal.type === 'expiring-pantry')?.score || 0)
+        - (a.signals?.find((signal) => signal.type === 'expiring-pantry')?.score || 0)
       const hotGap = hotScore(b.recipe) - hotScore(a.recipe)
       const preferenceGap = preferenceScore(b.recipe, input) - preferenceScore(a.recipe, input)
+      if (expiryGap !== 0) {
+        return expiryGap
+      }
+
       if (preferenceGap !== 0) {
         return preferenceGap
       }
@@ -526,6 +641,12 @@ export function recommendRecipes(recipes: Recipe[], input: RecommendInput): Reci
   }
 
   return sortRecommendations(
-    recommendations.filter((item) => mainMatchedCount(item) > 0)
+    recommendations.filter((item) => (
+      mainMatchedCount(item) > 0
+      || item.substituteSuggestions.some((suggestion) => (
+        item.missingRequiredIngredientIds.includes(suggestion.missingIngredientId)
+        && hasOwnedSubstitute(suggestion, normalizedInput.ingredientIds)
+      ))
+    ))
   )
 }

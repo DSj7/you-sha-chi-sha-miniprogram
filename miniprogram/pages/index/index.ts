@@ -1,5 +1,6 @@
 import type { Ingredient } from '../../models/ingredient'
 import type { RecipeRecommendation } from '../../models/recommendation'
+import type { PantryItem } from '../../models/pantry'
 import {
   getCommonIngredients,
   getIngredientsByIds
@@ -9,6 +10,8 @@ import {
   getPopularRecipes,
   searchRecipes
 } from '../../services/recipe.service'
+import { readPantryItems } from '../../services/pantry.service'
+import { readShoppingListItems } from '../../services/shopping-list.service'
 import {
   clearSelectedIngredientIds,
   readSelectedIngredientIds,
@@ -19,6 +22,7 @@ import {
   readUserProfile,
   toRecommendationPreferences
 } from '../../stores/user.store'
+import { getExpiryInfo, sortByExpiryPriority } from '../../utils/expiry'
 
 interface HomeIngredientView {
   id: string
@@ -41,6 +45,13 @@ interface HomeRecipeView {
   coverImage: string
 }
 
+interface HomeExpiryReminderView {
+  id: string
+  name: string
+  label: string
+  note: string
+}
+
 interface HomePageData {
   statusBarHeight: number
   navBarHeight: number
@@ -59,6 +70,11 @@ interface HomePageData {
   recipes: HomeRecipeView[]
   recipeEmpty: boolean
   hasSearched: boolean
+  expiryReminders: HomeExpiryReminderView[]
+  expiryReminderError: string
+  expiredPantryCount: number
+  shoppingPendingCount: number
+  shoppingReminderError: string
 }
 
 interface LoadOptions {
@@ -75,6 +91,8 @@ interface IndexPageInstance {
   goToFridgeScan(): void
   goToAiRecommend(): void
   goToIngredients(): void
+  goToPantry(): void
+  goToShoppingList(): void
   goToHotRecipe(): void
 }
 
@@ -129,6 +147,7 @@ function toRecipeView(item: RecipeRecommendation): HomeRecipeView {
   const recipe = item.recipe
   const primaryTag = recipe.tags[0] || '家常菜'
   const hasSelected = item.matchedIngredientIds.length > 0 || item.matchRate > 0
+  const hasExpirySignal = item.signals?.some((signal) => signal.type === 'expiring-pantry') === true
 
   return {
     id: recipe.id,
@@ -143,9 +162,19 @@ function toRecipeView(item: RecipeRecommendation): HomeRecipeView {
         : '中等',
     scoreText: recipe.score.toFixed(1),
     matchRateText: hasSelected ? `匹配 ${item.matchRate}%` : '热门',
-    curatedText: hasSelected ? 'AI CURATED' : '今日灵感',
-    reason: primaryTag,
+    curatedText: hasExpirySignal ? '优先食用' : hasSelected ? 'AI CURATED' : '今日灵感',
+    reason: item.reason || primaryTag,
     coverImage: recipe.image || DEFAULT_RECIPE_COVER
+  }
+}
+
+function toExpiryReminderView(item: PantryItem): HomeExpiryReminderView {
+  const info = getExpiryInfo(item.expireDate)
+  return {
+    id: item.id,
+    name: item.name,
+    label: info.label,
+    note: info.reminder
   }
 }
 
@@ -195,7 +224,12 @@ Page({
     commonIngredients: [],
     recipes: [],
     recipeEmpty: false,
-    hasSearched: false
+    hasSearched: false,
+    expiryReminders: [],
+    expiryReminderError: '',
+    expiredPantryCount: 0,
+    shoppingPendingCount: 0,
+    shoppingReminderError: ''
   },
 
   onLoad(this: IndexPageInstance) {
@@ -219,12 +253,22 @@ Page({
       }
 
       const selectedIngredientIds = await readSelectedIngredientIds()
+      const pantryResult = await readPantryItems()
+      const shoppingListResult = await readShoppingListItems()
       const commonIngredients = await getCommonIngredients(10)
       const selectedIngredients = await getIngredientsByIds(selectedIngredientIds)
       const selectedIngredientNames = selectedIngredients.map((ingredient) => ingredient.name)
       const recipeViews = await this.updateRecipeSection(selectedIngredientIds, {
         loading: !options.silent
       })
+      const pantryItems = pantryResult.ok ? pantryResult.data : []
+      const expiryReminders = sortByExpiryPriority(pantryItems)
+        .filter((item) => {
+          const level = getExpiryInfo(item.expireDate).level
+          return level === 'today' || level === 'tomorrow' || level === 'three-days'
+        })
+        .slice(0, 3)
+        .map(toExpiryReminderView)
 
       this.setData({
         loading: false,
@@ -238,7 +282,12 @@ Page({
           : selectedIngredientIds.length > 0
             ? '可以减少一种食材，或查看主厨推荐。'
             : '主厨推荐暂未准备好，请稍后再试。',
-        recipeEmpty: recipeViews.length === 0
+        recipeEmpty: recipeViews.length === 0,
+        expiryReminders,
+        expiryReminderError: pantryResult.ok ? '' : pantryResult.message,
+        expiredPantryCount: pantryItems.filter((item) => getExpiryInfo(item.expireDate).level === 'expired').length,
+        shoppingPendingCount: shoppingListResult.ok ? shoppingListResult.data.filter((item) => !item.checked).length : 0,
+        shoppingReminderError: shoppingListResult.ok ? '' : shoppingListResult.message
       })
     } catch (_error) {
       this.setData({
@@ -414,6 +463,18 @@ Page({
   goToIngredients() {
     wx.navigateTo({
       url: '/pages/ingredients/index'
+    })
+  },
+
+  goToPantry() {
+    wx.navigateTo({
+      url: '/pages/pantry/index'
+    })
+  },
+
+  goToShoppingList() {
+    wx.navigateTo({
+      url: '/pages/shopping-list/index'
     })
   },
 

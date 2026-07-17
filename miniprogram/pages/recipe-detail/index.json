@@ -3,6 +3,8 @@
   "navigationStyle": "custom",
   "usingComponents": {
     "loading-state": "/components/loading-state/index",
-    "error-state": "/components/error-state/index"
+    "error-state": "/components/error-state/index",
+    "missing-ingredient-card": "/components/missing-ingredient-card/index",
+    "feedback-modal": "/components/feedback-modal/index"
   }
 }

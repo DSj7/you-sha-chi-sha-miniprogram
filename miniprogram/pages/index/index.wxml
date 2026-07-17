@@ -71,6 +71,44 @@
       </view>
     </view>
 
+    <view
+      wx:if="{{!loading && (expiryReminders.length > 0 || expiredPantryCount > 0 || expiryReminderError)}}"
+      class="expiry-module"
+      bindtap="goToPantry"
+    >
+      <view class="expiry-module-head">
+        <view>
+          <view class="expiry-kicker">FRESHNESS NOTE</view>
+          <view class="expiry-title">冰箱里的温柔提醒</view>
+        </view>
+        <view class="expiry-link">查看冰箱 ›</view>
+      </view>
+      <view wx:if="{{expiryReminderError}}" class="expiry-error">库存提醒暂未读取，轻点重新查看。</view>
+      <view wx:else>
+        <view wx:for="{{expiryReminders}}" wx:key="id" class="expiry-item">
+          <view class="expiry-item-name">{{item.name}}</view>
+          <view class="expiry-item-copy">{{item.label}} · {{item.note}}</view>
+        </view>
+        <view wx:if="{{expiredPantryCount > 0}}" class="expired-summary">
+          另有 {{expiredPantryCount}} 份已过期，建议确认状态后再决定是否使用。
+        </view>
+      </view>
+    </view>
+
+    <view
+      wx:if="{{!loading && (shoppingPendingCount > 0 || shoppingReminderError)}}"
+      class="shopping-reminder"
+      bindtap="goToShoppingList"
+    >
+      <view class="shopping-reminder-mark">清单</view>
+      <view class="shopping-reminder-copy">
+        <view class="shopping-reminder-kicker">MARKET NOTE</view>
+        <view class="shopping-reminder-title">今晚菜单所需食材</view>
+        <view class="shopping-reminder-desc">{{shoppingReminderError ? '清单暂未读取，轻点重新查看' : '仍有 ' + shoppingPendingCount + ' 样食材待准备'}}</view>
+      </view>
+      <view class="shopping-reminder-arrow">›</view>
+    </view>
+
     <loading-state
       class="state-block"
       wx:if="{{loading}}"
@@ -144,6 +182,7 @@
             </view>
             <view class="recipe-content">
               <view class="recipe-name">{{item.name}}</view>
+              <view wx:if="{{item.reason}}" class="recipe-reason">{{item.reason}}</view>
               <view class="recipe-meta">
                 <text class="meta-tag">{{item.timeText}}</text>
                 <text class="meta-tag">{{item.difficultyText}}</text>

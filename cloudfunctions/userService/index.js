@@ -56,6 +56,20 @@ function uniqueStrings(values, limit) {
   )).slice(0, limit)
 }
 
+function normalizePreferenceWeights(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {}
+  }
+
+  return Object.fromEntries(
+    Object.entries(value)
+      .map(([key, weight]) => [key.trim(), weight])
+      .filter(([key, weight]) => key && typeof weight === 'number' && Number.isFinite(weight))
+      .slice(0, 300)
+      .map(([key, weight]) => [key, Math.max(-5, Math.min(5, weight))])
+  )
+}
+
 function normalizeProfile(profile) {
   const raw = profile && typeof profile === 'object' ? profile : {}
   const familySize = typeof raw.familySize === 'number' && Number.isFinite(raw.familySize)
@@ -78,6 +92,14 @@ function normalizeProfile(profile) {
     availableTools: uniqueStrings(raw.availableTools, 40),
     commonIngredientIds: uniqueStrings(raw.commonIngredientIds, 80),
     familySize,
+    ingredientWeights: normalizePreferenceWeights(raw.ingredientWeights),
+    recipeTagWeights: normalizePreferenceWeights(raw.recipeTagWeights),
+    tasteSignalWeights: normalizePreferenceWeights(raw.tasteSignalWeights),
+    learningVersion: typeof raw.learningVersion === 'number'
+      && Number.isInteger(raw.learningVersion)
+      && raw.learningVersion >= 1
+      ? raw.learningVersion
+      : 1,
     updatedAt: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : Date.now(),
     lastSyncedAt: Date.now(),
     syncStatus: 'synced'
@@ -93,6 +115,9 @@ function mergeProfiles(remoteProfile, localProfile) {
   const local = normalizeProfile(localProfile)
   const localWins = local.updatedAt >= remote.updatedAt
   const base = localWins ? local : remote
+  const mergeWeights = (remoteWeights, localWeights) => localWins
+    ? { ...remoteWeights, ...localWeights }
+    : { ...localWeights, ...remoteWeights }
 
   return normalizeProfile({
     ...base,
@@ -103,6 +128,10 @@ function mergeProfiles(remoteProfile, localProfile) {
     dietTypes: Array.from(new Set([...remote.dietTypes, ...local.dietTypes])),
     availableTools: localWins ? local.availableTools : remote.availableTools,
     commonIngredientIds: Array.from(new Set([...remote.commonIngredientIds, ...local.commonIngredientIds])),
+    ingredientWeights: mergeWeights(remote.ingredientWeights, local.ingredientWeights),
+    recipeTagWeights: mergeWeights(remote.recipeTagWeights, local.recipeTagWeights),
+    tasteSignalWeights: mergeWeights(remote.tasteSignalWeights, local.tasteSignalWeights),
+    learningVersion: Math.max(remote.learningVersion, local.learningVersion),
     updatedAt: Math.max(remote.updatedAt, local.updatedAt, Date.now())
   })
 }
@@ -174,4 +203,11 @@ exports.main = async (event) => {
   }
 
   return fail('INVALID_ACTION', 'Unsupported userService action.')
+}
+
+if (process.env.NODE_ENV === 'test') {
+  exports.__test = {
+    normalizeProfile,
+    mergeProfiles
+  }
 }

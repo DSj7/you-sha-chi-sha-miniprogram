@@ -1,0 +1,134 @@
+<view class="cooking-page">
+  <view class="custom-nav">
+    <view class="status-space" style="height: {{statusBarHeight}}px;"></view>
+    <view class="nav-content" style="height: {{navBarHeight}}px; padding-right: {{capsuleReserveWidth}}px;">
+      <button class="exit-nav-button" bindtap="onRequestExit" aria-label="退出当前料理流程">
+        <text class="exit-arrow">‹</text>
+        <text>退出</text>
+      </button>
+      <view class="nav-title">料理中</view>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="state-wrap">
+    <loading-state title="正在布置料理台" description="为你恢复步骤与计时进度" />
+  </view>
+
+  <view wx:elif="{{errorMessage}}" class="state-wrap">
+    <error-state
+      eyebrow="A GENTLE PAUSE"
+      title="{{errorTitle}}"
+      description="本机中的其他菜谱与记录不会受到影响。"
+      reason="{{errorMessage}}"
+      action-text="{{canResetProgress ? '修复料理进度' : '重新读取'}}"
+      secondary-action-text="返回菜谱"
+      bind:actiontap="onRetry"
+      bind:secondaryactiontap="onErrorBack"
+    />
+  </view>
+
+  <block wx:else>
+    <view wx:if="{{restoredVisible}}" class="restore-notice">
+      <text class="restore-mark">✓</text>
+      <text>已为你恢复当前进度</text>
+    </view>
+
+    <scroll-view class="step-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+      <view class="step-content">
+        <view class="recipe-heading">
+          <view class="recipe-kicker">TONIGHT'S COOKING</view>
+          <view class="recipe-name">{{recipeName}}</view>
+        </view>
+
+        <cooking-step-card
+          step-number="{{currentStepNumber}}"
+          total-steps="{{totalSteps}}"
+          text="{{currentStep.text}}"
+          image="{{currentStep.image}}"
+          heat-text="{{currentStep.heatText}}"
+          tips="{{currentStep.tips}}"
+        />
+
+        <view wx:if="{{otherTimerStepNumber}}" class="other-timer" bindtap="onReturnToTimedStep" aria-label="返回计时步骤">
+          <view>
+            <view class="other-timer-label">第 {{otherTimerStepNumber}} 步计时</view>
+            <view class="other-timer-value">{{otherTimerText}}</view>
+          </view>
+          <view class="other-timer-link">返回查看 ›</view>
+        </view>
+
+        <step-timer
+          wx:if="{{currentStep.timerSeconds > 0}}"
+          duration-seconds="{{timerDurationSeconds}}"
+          remaining-seconds="{{timerRemainingSeconds}}"
+          timer-status="{{timerStatus}}"
+          disabled="{{busy || timerSavePending}}"
+          active-step-number="{{currentStepNumber}}"
+          bind:start="onTimerStart"
+          bind:pause="onTimerPause"
+          bind:resume="onTimerResume"
+          bind:reset="onTimerReset"
+        />
+
+        <view wx:else class="no-timer-note">
+          <view class="no-timer-mark">◇</view>
+          <view>
+            <view class="no-timer-title">本步无需计时</view>
+            <view class="no-timer-copy">观察食材状态，从容进入下一步。</view>
+          </view>
+        </view>
+
+        <view wx:if="{{timerSavePending}}" class="timer-save-warning">计时已完成，保存状态正在重试</view>
+      </view>
+    </scroll-view>
+
+    <view class="bottom-actions">
+      <button
+        class="step-button step-button--previous {{isFirstStep ? 'step-button--disabled' : ''}}"
+        disabled="{{isFirstStep || busy || timerSavePending}}"
+        bindtap="onPreviousStep"
+      >上一步</button>
+      <button
+        class="step-button step-button--next {{isLastStep ? 'step-button--finish' : ''}}"
+        disabled="{{busy || timerSavePending}}"
+        loading="{{busy}}"
+        bindtap="onNextStep"
+      >{{isLastStep ? '完成料理' : '下一步'}}</button>
+    </view>
+  </block>
+
+  <view wx:if="{{exitModalVisible}}" class="modal-mask" catchtap="onCancelExit" catchtouchmove="noop">
+    <view class="exit-dialog" catchtap="noop">
+      <view class="dialog-kicker">YOUR PROGRESS IS SAFE</view>
+      <view class="dialog-title">确认退出当前料理流程吗？</view>
+      <view class="dialog-copy">
+        {{exitTimerRunning ? '计时会先为你暂停，回来后可以继续。' : '不用担心，当前步骤会安静地为你保留。'}}
+      </view>
+      <view class="dialog-saved"><text>✓</text> 已为你保存当前进度</view>
+      <view class="dialog-actions">
+        <button class="dialog-button dialog-button--quiet" disabled="{{exiting}}" bindtap="onCancelExit">继续料理</button>
+        <button class="dialog-button dialog-button--primary" loading="{{exiting}}" bindtap="onConfirmExit">保存并退出</button>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{resetModalVisible}}" class="modal-mask" catchtap="onCancelResetProgress" catchtouchmove="noop">
+    <view class="exit-dialog" catchtap="noop">
+      <view class="dialog-kicker">A FRESH START</view>
+      <view class="dialog-title">重置本机料理进度吗？</view>
+      <view class="dialog-copy">只会清理本机保存的做菜会话（包含未完成和已完成进度），不影响菜谱、收藏、历史、购物清单与冰箱食材。重置后请从菜谱重新点击“开始料理”。</view>
+      <view class="dialog-actions">
+        <button class="dialog-button dialog-button--quiet" disabled="{{resettingProgress}}" bindtap="onCancelResetProgress">先保留</button>
+        <button class="dialog-button dialog-button--primary" loading="{{resettingProgress}}" bindtap="onConfirmResetProgress">确认重置</button>
+      </view>
+    </view>
+  </view>
+
+  <feedback-modal
+    visible="{{completionVisible}}"
+    recipe-name="{{recipeName}}"
+    submitting="{{feedbackSubmitting}}"
+    bind:submit="onFeedbackSubmit"
+    bind:skip="onFeedbackSkip"
+  />
+</view>

@@ -1,0 +1,36 @@
+.shopping-page { min-height: 100vh; box-sizing: border-box; padding-bottom: calc(150rpx + env(safe-area-inset-bottom)); background: var(--color-background); }
+.page-hero { padding: 60rpx 34rpx 42rpx; background: linear-gradient(155deg, #f2ebe1, #f9f5ef); }
+.hero-kicker, .section-kicker { color: var(--color-primary-dark); font-family: Georgia, serif; font-size: 18rpx; letter-spacing: 3rpx; }
+.hero-title { margin-top: 12rpx; color: var(--color-text); font-family: Georgia, "Songti SC", serif; font-size: 54rpx; font-weight: 650; }
+.hero-copy { margin-top: 16rpx; color: var(--color-text-secondary); font-size: 24rpx; line-height: 1.65; }
+.count-card { display: flex; align-items: baseline; gap: 10rpx; margin-top: 28rpx; padding: 22rpx 24rpx; border: 1rpx solid rgba(181, 138, 82, .22); border-radius: 24rpx; background: rgba(255, 255, 255, .72); color: var(--color-text-secondary); font-size: 22rpx; }
+.count-number { color: var(--color-primary-dark); font-family: Georgia, serif; font-size: 38rpx; font-weight: 700; }
+.count-divider { color: #c0aa90; }
+.list-content { padding: 34rpx 32rpx; }
+.section-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 20rpx; }
+.section-title { margin-top: 6rpx; color: var(--color-text); font-family: "Songti SC", serif; font-size: 34rpx; font-weight: 650; }
+.section-count { min-width: 42rpx; height: 42rpx; border-radius: 50%; background: var(--color-primary-light); color: var(--color-primary-dark); font-size: 20rpx; line-height: 42rpx; text-align: center; }
+.section-count.done { background: var(--color-success-light); color: var(--color-success); }
+.item-list { display: flex; flex-direction: column; gap: 18rpx; }
+.completed-section { margin-top: 46rpx; }
+.quiet-state { padding: 28rpx; border-radius: 24rpx; background: var(--color-success-light); color: var(--color-success); font-size: 23rpx; text-align: center; }
+.empty-wrap { padding: 46rpx 32rpx; }
+.bottom-actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; gap: 14rpx; padding: 18rpx 28rpx calc(18rpx + env(safe-area-inset-bottom)); border-top: 1rpx solid var(--color-border); background: rgba(255, 252, 248, .96); box-shadow: var(--bottom-bar-shadow); }
+.clear-button, .pantry-button { height: 78rpx; border-radius: 999rpx; font-size: 24rpx; font-weight: 650; line-height: 78rpx; }
+.clear-button { flex: 0 0 210rpx; background: #f1ece5; color: var(--color-text-secondary); }
+.pantry-button { flex: 1; background: var(--md-walnut); color: #fff; box-shadow: var(--shadow-primary); }
+.panel-mask { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; background: rgba(31, 27, 24, .42); }
+.pantry-panel { width: 100%; max-height: 82vh; box-sizing: border-box; padding: 16rpx 30rpx calc(26rpx + env(safe-area-inset-bottom)); border-radius: 38rpx 38rpx 0 0; background: var(--color-surface-warm); box-shadow: 0 -20rpx 60rpx rgba(31, 27, 24, .18); }
+.panel-handle { width: 72rpx; height: 7rpx; margin: 0 auto 22rpx; border-radius: 999rpx; background: #d6ccc1; }
+.panel-title { color: var(--color-text); font-family: "Songti SC", serif; font-size: 36rpx; font-weight: 650; }
+.panel-desc { margin-top: 8rpx; color: var(--color-text-secondary); font-size: 22rpx; }
+.draft-list { max-height: 48vh; margin-top: 24rpx; }
+.draft-card { margin-bottom: 14rpx; padding: 20rpx; border: 1rpx solid var(--color-border-soft); border-radius: 24rpx; background: #fff; }
+.draft-name { color: var(--color-text); font-size: 25rpx; font-weight: 650; }
+.draft-controls { display: grid; grid-template-columns: 130rpx 120rpx 1fr; gap: 10rpx; margin-top: 14rpx; }
+.draft-input, .draft-picker { height: 64rpx; box-sizing: border-box; padding: 0 16rpx; border-radius: 16rpx; background: #f7f3ee; color: var(--color-text-soft); font-size: 21rpx; line-height: 64rpx; }
+.draft-picker.date { color: var(--color-text-secondary); }
+.panel-actions { display: flex; gap: 14rpx; margin-top: 22rpx; }
+.panel-cancel, .panel-submit { height: 78rpx; border-radius: 999rpx; font-size: 24rpx; line-height: 78rpx; }
+.panel-cancel { flex: 0 0 180rpx; background: #eee8e0; color: var(--color-text-secondary); }
+.panel-submit { flex: 1; background: var(--md-walnut); color: #fff; }

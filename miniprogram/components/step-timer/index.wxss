@@ -1,0 +1,120 @@
+:host {
+  display: block;
+  box-sizing: border-box;
+}
+
+.timer-card {
+  box-sizing: border-box;
+  padding: 30rpx;
+  border: 1rpx solid var(--md-border-soft, #EEE7DE);
+  border-radius: var(--radius-xl, 32rpx);
+  background: var(--md-surface-warm, #FFFCF8);
+  box-shadow: var(--shadow-card, 0 12rpx 36rpx rgba(58, 47, 38, .07));
+}
+
+.timer-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24rpx;
+}
+
+.timer-eyebrow {
+  color: var(--md-gold-deep, #8C6A43);
+  font-size: 22rpx;
+  font-weight: 650;
+  letter-spacing: 2rpx;
+}
+
+.timer-status {
+  margin-top: 6rpx;
+  color: var(--md-text-secondary, #7A716A);
+  font-size: 23rpx;
+}
+
+.timer-indicator {
+  width: 16rpx;
+  height: 16rpx;
+  margin-top: 8rpx;
+  border-radius: 50%;
+  background: var(--md-gold, #B58A52);
+  box-shadow: 0 0 0 8rpx var(--md-gold-tint, #F4EBDD);
+}
+
+.timer-card--running .timer-indicator {
+  background: var(--md-success, #5E6B57);
+  box-shadow: 0 0 0 8rpx var(--md-success-tint, #EEF1EB);
+}
+
+.timer-card--paused .timer-indicator {
+  background: var(--md-notice, #A88B72);
+  box-shadow: 0 0 0 8rpx var(--md-notice-tint, #F5EFEA);
+}
+
+.timer-card--finished .timer-indicator {
+  background: var(--md-gold-deep, #8C6A43);
+}
+
+.timer-display {
+  margin: 20rpx 0 26rpx;
+  color: var(--md-text, #1F1B18);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 84rpx;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 5rpx;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.timer-card--running .timer-display {
+  color: var(--md-walnut, #3A2F26);
+}
+
+.timer-actions {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.timer-button {
+  flex: 1;
+  height: 84rpx;
+  margin: 0;
+  padding: 0 24rpx;
+  border-radius: var(--radius-pill, 999rpx);
+  font-size: 27rpx;
+  font-weight: 650;
+  line-height: 84rpx;
+}
+
+.timer-button::after {
+  border: none;
+}
+
+.timer-button--primary {
+  background: var(--md-walnut, #3A2F26);
+  color: var(--md-on-dark, #FFFCF8);
+  box-shadow: var(--shadow-primary, 0 10rpx 24rpx rgba(58, 47, 38, .14));
+}
+
+.timer-button--secondary {
+  flex: 0 0 184rpx;
+  border: 1rpx solid var(--md-border, #E8E1D8);
+  background: var(--md-surface, #FFFFFF);
+  color: var(--md-gold-deep, #8C6A43);
+  line-height: 82rpx;
+}
+
+.timer-button[disabled] {
+  box-shadow: none;
+  opacity: .46;
+}
+
+.timer-finished-text {
+  flex: 1;
+  color: var(--md-gold-deep, #8C6A43);
+  font-size: 25rpx;
+  font-weight: 600;
+  line-height: 84rpx;
+}

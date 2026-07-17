@@ -1,0 +1,35 @@
+<view wx:if="{{visible}}" class="feedback-layer" catchtouchmove="noop">
+  <view class="feedback-card" catchtap="noop">
+    <view class="feedback-kicker">YOUR TASTE</view>
+    <view class="feedback-title">这道料理还合口味吗？</view>
+    <view class="feedback-recipe">{{recipeName}}</view>
+    <view class="feedback-copy">轻点几下就好，下次会为你推荐更合适的菜单。</view>
+
+    <view class="feedback-tags">
+      <button
+        wx:for="{{options}}"
+        wx:key="label"
+        class="feedback-tag {{item.selected ? 'feedback-tag--selected' : ''}}"
+        data-tag="{{item.label}}"
+        bindtap="onTagTap"
+      >{{item.label}}</button>
+    </view>
+
+    <textarea
+      class="feedback-note"
+      value="{{note}}"
+      maxlength="200"
+      placeholder="想补充一句？可选"
+      placeholder-class="feedback-note-placeholder"
+      bindinput="onNoteInput"
+    ></textarea>
+
+    <button
+      class="feedback-submit"
+      disabled="{{!canSubmit || submitting}}"
+      loading="{{submitting}}"
+      bindtap="onSubmit"
+    >完成</button>
+    <button class="feedback-skip" disabled="{{submitting}}" bindtap="onSkip">跳过</button>
+  </view>
+</view>

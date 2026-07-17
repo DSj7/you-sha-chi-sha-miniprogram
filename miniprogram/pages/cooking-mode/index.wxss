@@ -1,0 +1,492 @@
+.cooking-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 82% 7%, rgba(181, 138, 82, .11), transparent 32%),
+    var(--color-background);
+}
+
+.custom-nav {
+  position: relative;
+  z-index: 30;
+  flex: 0 0 auto;
+  border-bottom: 1rpx solid rgba(232, 225, 216, .82);
+  background: rgba(247, 243, 238, .96);
+  backdrop-filter: blur(18rpx);
+}
+
+.status-space { width: 100%; }
+
+.nav-content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding-left: 24rpx;
+}
+
+.exit-nav-button {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4rpx;
+  width: 128rpx;
+  height: 68rpx;
+  padding: 0;
+  border-radius: 999rpx;
+  background: transparent;
+  color: var(--color-text-soft);
+  font-size: 24rpx;
+  font-weight: 600;
+  line-height: 68rpx;
+}
+
+.exit-arrow {
+  margin-top: -4rpx;
+  color: var(--color-primary-dark);
+  font-family: Arial, sans-serif;
+  font-size: 48rpx;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.nav-title {
+  position: absolute;
+  left: 150rpx;
+  right: 150rpx;
+  overflow: hidden;
+  color: var(--color-text);
+  font-family: Georgia, "Songti SC", serif;
+  font-size: 27rpx;
+  font-weight: 650;
+  letter-spacing: 4rpx;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.state-wrap {
+  flex: 1;
+  box-sizing: border-box;
+  padding: 80rpx 32rpx 48rpx;
+}
+
+.restore-notice {
+  position: fixed;
+  top: 150rpx;
+  left: 50%;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  max-width: 80%;
+  box-sizing: border-box;
+  padding: 16rpx 24rpx;
+  border: 1rpx solid rgba(181, 138, 82, .28);
+  border-radius: 999rpx;
+  background: rgba(255, 252, 248, .96);
+  color: var(--color-primary-dark);
+  font-size: 22rpx;
+  font-weight: 600;
+  box-shadow: var(--shadow-float);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.restore-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30rpx;
+  height: 30rpx;
+  border-radius: 50%;
+  background: var(--color-success-light);
+  color: var(--color-success);
+  font-size: 18rpx;
+}
+
+.step-scroll {
+  flex: 1;
+  width: 100%;
+  height: 0;
+  min-height: 0;
+}
+
+.step-content {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 38rpx 32rpx 52rpx;
+}
+
+.recipe-heading {
+  margin: 0 6rpx 28rpx;
+}
+
+.recipe-kicker {
+  color: var(--color-primary-dark);
+  font-family: Georgia, serif;
+  font-size: 17rpx;
+  letter-spacing: 4rpx;
+}
+
+.recipe-name {
+  margin-top: 8rpx;
+  overflow: hidden;
+  color: var(--color-text);
+  font-family: Georgia, "Songti SC", serif;
+  font-size: 34rpx;
+  font-weight: 650;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.other-timer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18rpx;
+  margin-top: 22rpx;
+  padding: 20rpx 22rpx;
+  border: 1rpx solid rgba(181, 138, 82, .25);
+  border-radius: 22rpx;
+  background: var(--color-primary-soft);
+  box-shadow: var(--shadow-soft);
+}
+
+.other-timer-label {
+  color: var(--color-primary-dark);
+  font-size: 21rpx;
+  font-weight: 700;
+}
+
+.other-timer-value {
+  margin-top: 3rpx;
+  color: var(--color-text-secondary);
+  font-size: 20rpx;
+}
+
+.other-timer-link {
+  flex: 0 0 auto;
+  color: var(--color-primary-dark);
+  font-size: 20rpx;
+  font-weight: 600;
+}
+
+.timer-save-warning {
+  margin-top: 16rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 18rpx;
+  background: var(--color-notice-light);
+  color: var(--color-text-secondary);
+  font-size: 20rpx;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.no-timer-note {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  margin-top: 22rpx;
+  padding: 24rpx;
+  border: 1rpx solid var(--color-border-soft);
+  border-radius: 24rpx;
+  background: rgba(255, 252, 248, .78);
+}
+
+.no-timer-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 52rpx;
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 50%;
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  font-size: 25rpx;
+}
+
+.no-timer-title {
+  color: var(--color-text-soft);
+  font-size: 23rpx;
+  font-weight: 650;
+}
+
+.no-timer-copy {
+  margin-top: 3rpx;
+  color: var(--color-text-secondary);
+  font-size: 20rpx;
+  line-height: 1.5;
+}
+
+.bottom-actions {
+  position: relative;
+  z-index: 25;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 14rpx;
+  box-sizing: border-box;
+  padding: 18rpx 28rpx;
+  padding-bottom: calc(18rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(18rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid rgba(226, 217, 207, .88);
+  background: rgba(255, 252, 248, .97);
+  box-shadow: var(--bottom-bar-shadow);
+  backdrop-filter: blur(20rpx);
+}
+
+.step-button {
+  height: 88rpx;
+  padding: 0 24rpx;
+  border-radius: 999rpx;
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 88rpx;
+}
+
+.step-button--previous {
+  flex: 0 0 214rpx;
+  border: 1rpx solid var(--color-border);
+  background: #f2ede6;
+  color: var(--color-text-secondary);
+}
+
+.step-button--next {
+  flex: 1;
+  background: linear-gradient(135deg, var(--md-walnut-soft), var(--md-walnut));
+  color: var(--md-on-dark);
+  letter-spacing: 2rpx;
+  box-shadow: var(--shadow-primary);
+}
+
+.step-button--finish {
+  background: linear-gradient(135deg, #b58a52, #85643d);
+  box-shadow: 0 12rpx 28rpx rgba(140, 106, 67, .24);
+}
+
+.step-button--disabled { opacity: .38; }
+
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 42rpx;
+  background: rgba(31, 27, 24, .46);
+  backdrop-filter: blur(12rpx);
+}
+
+.exit-dialog {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 42rpx 34rpx 30rpx;
+  border: 1rpx solid rgba(232, 225, 216, .9);
+  border-radius: 36rpx;
+  background: var(--color-surface-warm);
+  box-shadow: 0 28rpx 80rpx rgba(31, 27, 24, .22);
+  text-align: center;
+}
+
+.dialog-kicker,
+.completion-kicker {
+  color: var(--color-primary-dark);
+  font-family: Georgia, serif;
+  font-size: 17rpx;
+  letter-spacing: 4rpx;
+}
+
+.dialog-title {
+  margin-top: 16rpx;
+  color: var(--color-text);
+  font-family: Georgia, "Songti SC", serif;
+  font-size: 37rpx;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.dialog-copy {
+  margin: 18rpx auto 0;
+  max-width: 520rpx;
+  color: var(--color-text-secondary);
+  font-size: 23rpx;
+  line-height: 1.7;
+}
+
+.dialog-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  margin-top: 22rpx;
+  padding: 10rpx 16rpx;
+  border-radius: 999rpx;
+  background: var(--color-success-light);
+  color: var(--color-success);
+  font-size: 20rpx;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 30rpx;
+}
+
+.dialog-button {
+  height: 80rpx;
+  border-radius: 999rpx;
+  font-size: 23rpx;
+  font-weight: 650;
+  line-height: 80rpx;
+}
+
+.dialog-button--quiet {
+  flex: 0 0 190rpx;
+  background: #eee8e0;
+  color: var(--color-text-secondary);
+}
+
+.dialog-button--primary {
+  flex: 1;
+  background: var(--md-walnut);
+  color: var(--md-on-dark);
+}
+
+.completion-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  box-sizing: border-box;
+  background:
+    radial-gradient(circle at 50% 14%, rgba(181, 138, 82, .2), transparent 30%),
+    linear-gradient(160deg, #f7f0e6, #fdfaf5 60%, #f3eadf);
+}
+
+.completion-scroll {
+  width: 100%;
+  height: 100%;
+}
+
+.completion-card {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100vh;
+  padding: 92rpx 42rpx;
+  padding-top: calc(92rpx + constant(safe-area-inset-top));
+  padding-top: calc(92rpx + env(safe-area-inset-top));
+  padding-bottom: calc(56rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(56rpx + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.completion-emblem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 128rpx;
+  height: 128rpx;
+  margin: 0 auto 28rpx;
+  border: 1rpx solid rgba(181, 138, 82, .45);
+  border-radius: 50%;
+  box-shadow: 0 0 0 14rpx rgba(181, 138, 82, .08), var(--shadow-float);
+}
+
+.completion-emblem-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92rpx;
+  height: 92rpx;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #c7a36e, #987243);
+  color: #fffdf9;
+  font-size: 45rpx;
+  box-shadow: 0 12rpx 28rpx rgba(140, 106, 67, .22);
+}
+
+.completion-title {
+  margin-top: 18rpx;
+  color: var(--color-text);
+  font-family: Georgia, "Songti SC", serif;
+  font-size: 52rpx;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: 2rpx;
+}
+
+.completion-recipe {
+  margin-top: 12rpx;
+  color: var(--color-text-secondary);
+  font-size: 26rpx;
+}
+
+.completion-rule {
+  width: 92rpx;
+  height: 2rpx;
+  margin: 34rpx auto;
+  background: var(--color-primary);
+  opacity: .65;
+}
+
+.note-label {
+  color: var(--color-text-soft);
+  font-family: "Songti SC", serif;
+  font-size: 28rpx;
+  font-weight: 650;
+  text-align: left;
+}
+
+.note-input {
+  width: 100%;
+  height: 210rpx;
+  box-sizing: border-box;
+  margin-top: 16rpx;
+  padding: 24rpx;
+  border: 1rpx solid rgba(181, 138, 82, .22);
+  border-radius: 26rpx;
+  background: rgba(255, 255, 255, .78);
+  color: var(--color-text-soft);
+  font-size: 24rpx;
+  line-height: 1.65;
+  text-align: left;
+  box-shadow: var(--shadow-soft);
+}
+
+.note-placeholder { color: var(--color-text-muted); }
+
+.completion-primary,
+.completion-secondary {
+  width: 100%;
+  height: 88rpx;
+  border-radius: 999rpx;
+  font-size: 25rpx;
+  font-weight: 700;
+  line-height: 88rpx;
+}
+
+.completion-primary {
+  margin-top: 26rpx;
+  background: linear-gradient(135deg, var(--md-walnut-soft), var(--md-walnut));
+  color: var(--md-on-dark);
+  box-shadow: var(--shadow-primary);
+}
+
+.completion-secondary {
+  margin-top: 12rpx;
+  background: transparent;
+  color: var(--color-primary-dark);
+}
+
+.completion-footnote {
+  margin-top: 24rpx;
+  color: var(--color-text-muted);
+  font-size: 19rpx;
+  line-height: 1.6;
+}

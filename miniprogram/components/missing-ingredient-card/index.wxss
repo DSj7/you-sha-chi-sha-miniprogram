@@ -1,0 +1,16 @@
+.missing-card { overflow: hidden; border: 1rpx solid var(--color-border-soft); border-radius: 26rpx; background: #fbf8f4; opacity: .65; }
+.missing-card.selected { border-color: rgba(181, 138, 82, .45); background: #fffdf9; opacity: 1; box-shadow: var(--shadow-soft); }
+.card-row { display: flex; align-items: center; min-height: 104rpx; padding: 18rpx; box-sizing: border-box; }
+.select-dot { display: flex; flex: 0 0 38rpx; align-items: center; justify-content: center; width: 38rpx; height: 38rpx; box-sizing: border-box; border: 2rpx solid #c1b19f; border-radius: 50%; color: #fff; font-size: 21rpx; font-weight: 700; }
+.selected .select-dot { border-color: var(--color-primary); background: var(--color-primary); }
+.ingredient-photo-wrap { display: flex; flex: 0 0 54rpx; align-items: center; justify-content: center; width: 54rpx; height: 54rpx; margin-left: 12rpx; overflow: hidden; border-radius: 16rpx; background: #fff; }
+.ingredient-photo { width: 100%; height: 100%; }
+.ingredient-copy { flex: 1; min-width: 0; margin-left: 14rpx; }
+.ingredient-name { color: var(--color-text-soft); font-size: 25rpx; font-weight: 650; }
+.ingredient-amount { margin-top: 3rpx; color: var(--color-text-muted); font-size: 20rpx; }
+.type-label { flex: 0 0 auto; color: var(--color-primary-dark); font-size: 18rpx; }
+.alternative-row { padding: 16rpx 18rpx 18rpx 68rpx; border-top: 1rpx solid var(--color-border-soft); background: #faf5ed; }
+.alternative-label { color: var(--color-text-secondary); font-size: 19rpx; }
+.choice-list { display: flex; flex-wrap: wrap; gap: 10rpx; margin-top: 10rpx; }
+.choice { padding: 8rpx 15rpx; border: 1rpx solid var(--color-border); border-radius: 999rpx; background: #fff; color: var(--color-text-secondary); font-size: 19rpx; }
+.choice.active { border-color: var(--color-primary); background: var(--color-primary-light); color: var(--color-primary-dark); font-weight: 600; }

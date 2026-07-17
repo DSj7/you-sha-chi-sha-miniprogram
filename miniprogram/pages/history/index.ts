@@ -1,6 +1,16 @@
 import { getRecipesByIds } from '../../services/recipe.service'
 import { readBrowsingHistoryRecipeIds } from '../../stores/user.store'
+import { loadCookingHistoryStore, loadFeedbackStore } from '../../stores/feedback.store'
 import { toRecipeCardView, type RecipeCardView } from '../../utils/recipe-card-view'
+
+interface FeedbackHistoryView {
+  id: string
+  recipeName: string
+  ratingText: string
+  tagsText: string
+  note: string
+  createdText: string
+}
 
 interface HistoryPageData {
   loading: boolean
@@ -8,6 +18,8 @@ interface HistoryPageData {
   empty: boolean
   count: number
   recipes: RecipeCardView[]
+  feedbackView: boolean
+  feedbackItems: FeedbackHistoryView[]
 }
 
 interface HistoryPageInstance {
@@ -20,16 +32,28 @@ function getRecipeId(event: { detail?: { recipeId?: string } }): string {
   return event.detail?.recipeId || ''
 }
 
+function formatFeedbackDate(timestamp: number): string {
+  if (!timestamp) return '时间未记录'
+  const date = new Date(timestamp)
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}.${month}.${day}`
+}
+
 Page({
   data: {
     loading: true,
     errorMessage: '',
     empty: false,
     count: 0,
-    recipes: []
+    recipes: [],
+    feedbackView: false,
+    feedbackItems: []
   },
 
-  onLoad(this: HistoryPageInstance) {
+  onLoad(this: HistoryPageInstance, options: Record<string, string | undefined>) {
+    this.setData({ feedbackView: options.view === 'feedback' })
     this.loadHistory()
   },
 
@@ -42,14 +66,58 @@ Page({
   async loadHistory(this: HistoryPageInstance) {
     try {
       this.setData({ loading: true, errorMessage: '' })
-      const historyIds = await readBrowsingHistoryRecipeIds()
-      const recipes = await getRecipesByIds(historyIds)
+      if (this.data.feedbackView) {
+        const feedbackResult = await loadFeedbackStore()
+        if (!feedbackResult.ok) {
+          this.setData({
+            loading: false,
+            errorMessage: feedbackResult.message,
+            empty: false,
+            count: 0,
+            feedbackItems: []
+          })
+          return
+        }
+        const feedbackItems = feedbackResult.data.map((item) => ({
+          id: item.id,
+          recipeName: item.recipeName,
+          ratingText: `${'★'.repeat(item.rating)}${'☆'.repeat(5 - item.rating)}`,
+          tagsText: item.tags.join(' · '),
+          note: item.note,
+          createdText: formatFeedbackDate(item.createdAt)
+        }))
+        this.setData({
+          loading: false,
+          empty: feedbackItems.length === 0,
+          count: feedbackItems.length,
+          recipes: [],
+          feedbackItems
+        })
+        return
+      }
+
+      const [historyIds, cookingHistoryResult] = await Promise.all([
+        readBrowsingHistoryRecipeIds(),
+        loadCookingHistoryStore()
+      ])
+      const cookingHistory = cookingHistoryResult.ok ? cookingHistoryResult.data : []
+      const cookingByRecipeId = new Map(cookingHistory.map((item) => [item.recipeId, item]))
+      const mergedIds = Array.from(new Set([
+        ...cookingHistory.map((item) => item.recipeId),
+        ...historyIds
+      ]))
+      const recipes = await getRecipesByIds(mergedIds)
       this.setData({
         loading: false,
         empty: recipes.length === 0,
         count: recipes.length,
+        feedbackItems: [],
         recipes: recipes.map((recipe) => toRecipeCardView(recipe, {
-          reason: '最近打开过这道菜谱。'
+          reason: cookingByRecipeId.get(recipe.id)?.feedbackStatus === 'submitted'
+            ? '已完成料理 · 已记录口味偏好'
+            : cookingByRecipeId.has(recipe.id)
+              ? '已完成这道料理'
+              : '最近打开过这道菜谱。'
         }))
       })
     } catch (_error) {
@@ -58,7 +126,8 @@ Page({
         errorMessage: '浏览历史读取失败，请重试。',
         empty: false,
         count: 0,
-        recipes: []
+        recipes: [],
+        feedbackItems: []
       })
     }
   },

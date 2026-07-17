@@ -44,9 +44,10 @@ interface RecipeCardView {
   coverImage: string
   matchRateText: string
   tags: string[]
-  ownedIngredients: SelectedIngredientView[]
-  missingIngredients: SelectedIngredientView[]
-  alternativeSuggestions: string[]
+  ownedIngredientCount: number
+  missingIngredientCount: number
+  hasSubstitute: boolean
+  substituteText: string
   aiReason: string
   timeText: string
   difficultyText: string
@@ -299,9 +300,10 @@ function buildLocalAlternativeSuggestions(
 
 function toRecipeCardView(item: RecipeRecommendation): RecipeCardView {
   const recipe = item.recipe
-  const ingredientNameMap = buildIngredientNameMap(item)
   const sourceText = SOURCE_TEXT[item.source] || 'BASIC CURATED'
-  const missingIds = [...item.missingRequiredIngredientIds, ...item.missingSeasoningIds]
+  const expiryReason = item.signals?.find((signal) => signal.type === 'expiring-pantry')?.reason
+  const substitutes = item.substituteSuggestions || []
+  const firstSubstitute = substitutes[0]
 
   return {
     id: recipe.id,
@@ -310,12 +312,13 @@ function toRecipeCardView(item: RecipeRecommendation): RecipeCardView {
     coverImage: recipe.image || DEFAULT_RECIPE_COVER,
     matchRateText: `${item.matchRate}%`,
     tags: buildMenuTags(item),
-    ownedIngredients: ingredientViews(item.matchedIngredientIds, ingredientNameMap),
-    missingIngredients: ingredientViews(missingIds, ingredientNameMap),
-    alternativeSuggestions: item.alternativeSuggestions && item.alternativeSuggestions.length > 0
-      ? item.alternativeSuggestions
-      : buildLocalAlternativeSuggestions(item, ingredientNameMap),
-    aiReason: item.aiReason || item.reason || buildCuratedReason(item),
+    ownedIngredientCount: Math.max(0, recipe.requiredIngredientIds.length - item.missingRequiredIngredientIds.length),
+    missingIngredientCount: item.missingRequiredIngredientIds.length,
+    hasSubstitute: substitutes.length > 0,
+    substituteText: firstSubstitute
+      ? `${firstSubstitute.missingIngredientName}可替换`
+      : '按原配方准备',
+    aiReason: expiryReason || item.aiReason || item.reason || buildCuratedReason(item),
     timeText: `${recipe.timeMinutes} 分钟`,
     difficultyText: DIFFICULTY_TEXT[recipe.difficulty],
     sourceText,

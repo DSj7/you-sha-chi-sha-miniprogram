@@ -1,0 +1,113 @@
+.feedback-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: flex-end;
+  padding: 32rpx;
+  box-sizing: border-box;
+  background: rgba(31, 27, 24, 0.48);
+}
+
+.feedback-card {
+  width: 100%;
+  padding: 42rpx 34rpx 28rpx;
+  box-sizing: border-box;
+  border-radius: 40rpx;
+  background: var(--md-surface-warm);
+  box-shadow: var(--shadow-float);
+}
+
+.feedback-kicker {
+  color: var(--md-gold-deep);
+  font-size: 20rpx;
+  font-weight: 700;
+  letter-spacing: 5rpx;
+}
+
+.feedback-title {
+  margin-top: 12rpx;
+  color: var(--md-text);
+  font-size: 40rpx;
+  font-weight: 700;
+}
+
+.feedback-recipe {
+  margin-top: 8rpx;
+  color: var(--md-text-soft);
+  font-size: 27rpx;
+}
+
+.feedback-copy {
+  margin-top: 14rpx;
+  color: var(--md-text-secondary);
+  font-size: 23rpx;
+  line-height: 1.55;
+}
+
+.feedback-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+  margin-top: 28rpx;
+}
+
+.feedback-tag {
+  min-height: 54rpx;
+  padding: 0 22rpx;
+  border: 1rpx solid var(--md-border);
+  border-radius: var(--radius-pill);
+  background: var(--md-surface);
+  color: var(--md-text-secondary);
+  font-size: 23rpx;
+  line-height: 52rpx;
+}
+
+.feedback-tag--selected {
+  border-color: var(--md-gold);
+  background: var(--md-gold-tint);
+  color: var(--md-gold-deep);
+  font-weight: 600;
+}
+
+.feedback-note {
+  width: 100%;
+  height: 116rpx;
+  margin-top: 26rpx;
+  padding: 22rpx 24rpx;
+  box-sizing: border-box;
+  border: 1rpx solid var(--md-border-soft);
+  border-radius: var(--radius-lg);
+  background: var(--md-surface);
+  color: var(--md-text);
+  font-size: 24rpx;
+}
+
+.feedback-note-placeholder {
+  color: var(--md-text-muted);
+}
+
+.feedback-submit {
+  width: 100%;
+  height: 84rpx;
+  margin-top: 24rpx;
+  border-radius: var(--radius-pill);
+  background: var(--md-walnut);
+  color: var(--md-on-dark);
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.feedback-submit[disabled] {
+  background: #C8C0B8;
+  color: #F7F3EE;
+}
+
+.feedback-skip {
+  width: 100%;
+  height: 64rpx;
+  margin-top: 8rpx;
+  background: transparent;
+  color: var(--md-text-secondary);
+  font-size: 24rpx;
+}

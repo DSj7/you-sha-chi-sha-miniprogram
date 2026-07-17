@@ -8,10 +8,12 @@
     "pages/ai-chat/index",
     "pages/recipe-list/index",
     "pages/recipe-detail/index",
+    "pages/cooking-mode/index",
     "pages/ranking/index",
     "pages/favorites/index",
     "pages/history/index",
     "pages/pantry/index",
+    "pages/shopping-list/index",
     "pages/profile/index"
   ],
   "window": {

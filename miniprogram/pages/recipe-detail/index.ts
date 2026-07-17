@@ -1,11 +1,24 @@
 import type { Ingredient } from '../../models/ingredient'
 import type { Recipe, RecipeDifficulty, RecipeHeat, RecipeIngredientAmount, RecipeStep } from '../../models/recipe'
+import type { ShoppingListItemInput } from '../../models/shopping-list'
 import { getIngredientsByIds } from '../../services/ingredient.service'
-import { getRecipeById } from '../../services/recipe.service'
+import { getRecipeAvailability, getRecipeById } from '../../services/recipe.service'
 import { readSelectedIngredientIds } from '../../stores/ingredient.store'
+import { startOrResumeCookingSessionStore } from '../../stores/cooking-session.store'
+import {
+  recordCookingHistoryStore,
+  skipCookingFeedbackStore,
+  submitCookingFeedbackStore
+} from '../../stores/feedback.store'
+import type { CookingFeedbackRating, CookingFeedbackTag } from '../../models/cooking'
+import { addShoppingListStoreItems } from '../../stores/shopping-list.store'
+import { createLocalRecipeSnapshot } from '../../utils/recipe-snapshot'
 import {
   isFavoriteRecipe,
+  readBrowsingHistoryRecipeIds,
+  readUserProfile,
   recordRecipeHistory,
+  toRecommendationPreferences,
   toggleFavoriteRecipe
 } from '../../stores/user.store'
 
@@ -24,7 +37,22 @@ interface AlternativeSuggestionView {
   id: string
   missingName: string
   substituteText: string
-  note: string
+  explanation: string
+  impact: string
+  sourceText: string
+  riskClass: string
+}
+
+interface PreparationAlternativeView {
+  label: string
+  ingredients: Array<{ id: string; name: string }>
+}
+
+interface MissingPreparationView extends IngredientView {
+  selected: boolean
+  isSeasoning: boolean
+  alternativeIndex: number
+  alternatives: PreparationAlternativeView[]
 }
 
 interface StepView {
@@ -76,6 +104,9 @@ interface RecipeDetailData {
   missingSeasoningCount: number
   ownedSeasonings: IngredientView[]
   missingSeasonings: IngredientView[]
+  preparationItems: MissingPreparationView[]
+  selectedPreparationCount: number
+  addingToShoppingList: boolean
   alternativeSuggestions: AlternativeSuggestionView[]
   hasAlternativeSuggestions: boolean
   steps: StepView[]
@@ -84,6 +115,10 @@ interface RecipeDetailData {
   timerTips: CookingTipView[]
   activeStepOrder: number
   cookingStarted: boolean
+  startingCooking: boolean
+  feedbackVisible: boolean
+  feedbackSubmitting: boolean
+  feedbackHistorySessionId: string
 }
 
 interface RecipeDetailPageInstance {
@@ -233,7 +268,7 @@ function buildIngredientViews(
       amount: amount ? amount.amount : '适量',
       owned,
       required,
-      statusText: owned ? '已有' : required ? '待备' : '可选'
+      statusText: owned ? '已有' : required ? '仍需准备' : '可选'
     }
   })
 }
@@ -299,77 +334,6 @@ function buildAiReason(
   return `${prefix}步骤短、火候清楚，补齐 ${namesText(missingIngredients)} 后更稳。`
 }
 
-function buildAlternativeSuggestions(
-  recipe: Recipe,
-  missingIngredients: IngredientView[],
-  missingSeasonings: IngredientView[],
-  optionalIngredients: IngredientView[],
-  selectedIngredients: Ingredient[],
-  ingredientMap: Map<string, Ingredient>
-): AlternativeSuggestionView[] {
-  const recipeIngredientSet = new Set([
-    ...recipe.requiredIngredientIds,
-    ...recipe.optionalIngredientIds,
-    ...recipe.seasoningIds
-  ])
-  const optionalText = namesText(optionalIngredients, '')
-  const suggestions = missingIngredients.map((item) => {
-    const source = ingredientMap.get(item.id)
-    const sameCategorySubstitutes = source
-      ? selectedIngredients
-        .filter((ingredient) => {
-          return ingredient.id !== item.id
-            && ingredient.categoryId === source.categoryId
-            && ingredient.isSeasoning === false
-            && recipeIngredientSet.has(ingredient.id) === false
-        })
-        .slice(0, 2)
-      : []
-
-    if (sameCategorySubstitutes.length > 0) {
-      return {
-        id: item.id,
-        missingName: item.name,
-        substituteText: sameCategorySubstitutes.map((ingredient) => ingredient.name).join(' / '),
-        note: `家里已有同类食材，可先按 ${item.amount} 的八成替换，口感会有变化。`
-      }
-    }
-
-    if (optionalText) {
-      return {
-        id: item.id,
-        missingName: item.name,
-        substituteText: optionalText,
-        note: '这些是本菜谱可选食材，只能补风味；关键主料建议补齐或询问 AI 调整。'
-      }
-    }
-
-    return {
-      id: item.id,
-      missingName: item.name,
-      substituteText: '询问 AI 获取替代',
-      note: '当前库存里没有明确同类替代，建议先确认替换比例再下锅。'
-    }
-  })
-
-  if (missingSeasonings.length > 0) {
-    const ownedSeasonings = selectedIngredients
-      .filter((ingredient) => ingredient.isSeasoning)
-      .slice(0, 3)
-      .map((ingredient) => ingredient.name)
-      .join(' / ')
-
-    suggestions.push({
-      id: 'missing-seasonings',
-      missingName: namesText(missingSeasonings),
-      substituteText: ownedSeasonings || '盐 / 食用油等基础调味',
-      note: '调味料可以少量多次补，先保咸鲜，出锅前再校准味道。'
-    })
-  }
-
-  return suggestions
-}
-
 function buildHeatTips(steps: RecipeStep[]): CookingTipView[] {
   return steps.map((item) => ({
     id: `heat-${item.order}`,
@@ -404,6 +368,34 @@ function buildTimerTips(steps: RecipeStep[]): CookingTipView[] {
   }]
 }
 
+function buildPreparationItems(
+  missingIngredients: IngredientView[],
+  missingSeasonings: IngredientView[],
+  suggestions: Array<{ missingIngredientId: string; substituteIngredientIds: string[]; substituteText: string }>,
+  ingredientMap: Map<string, Ingredient>
+): MissingPreparationView[] {
+  return [...missingIngredients, ...missingSeasonings].map((item) => {
+    const suggestion = suggestions.find((candidate) => candidate.missingIngredientId === item.id)
+    let alternatives: PreparationAlternativeView[] = []
+    if (suggestion) {
+      const ingredients = suggestion.substituteIngredientIds
+        .map((id) => ingredientMap.get(id))
+        .filter((ingredient): ingredient is Ingredient => Boolean(ingredient))
+        .map((ingredient) => ({ id: ingredient.id, name: ingredient.name }))
+      alternatives = suggestion.substituteText.includes(' / ')
+        ? ingredients.map((ingredient) => ({ label: ingredient.name, ingredients: [ingredient] }))
+        : [{ label: suggestion.substituteText, ingredients }]
+    }
+    return {
+      ...item,
+      selected: true,
+      isSeasoning: missingSeasonings.some((seasoning) => seasoning.id === item.id),
+      alternativeIndex: -1,
+      alternatives
+    }
+  })
+}
+
 Page({
   data: {
     statusBarHeight: 0,
@@ -436,6 +428,9 @@ Page({
     missingSeasoningCount: 0,
     ownedSeasonings: [],
     missingSeasonings: [],
+    preparationItems: [],
+    selectedPreparationCount: 0,
+    addingToShoppingList: false,
     alternativeSuggestions: [],
     hasAlternativeSuggestions: false,
     steps: [],
@@ -443,7 +438,11 @@ Page({
     heatTips: [],
     timerTips: [],
     activeStepOrder: 0,
-    cookingStarted: false
+    cookingStarted: false,
+    startingCooking: false,
+    feedbackVisible: false,
+    feedbackSubmitting: false,
+    feedbackHistorySessionId: ''
   },
 
   onLoad(this: RecipeDetailPageInstance, options: Record<string, string | undefined>) {
@@ -473,7 +472,17 @@ Page({
         errorMessage: ''
       })
 
-      const recipe = await getRecipeById(recipeId)
+      const selectedIds = await readSelectedIngredientIds()
+      const [profile, recentRecipeIds] = await Promise.all([
+        readUserProfile(),
+        readBrowsingHistoryRecipeIds()
+      ])
+      const availability = await getRecipeAvailability(
+        recipeId,
+        selectedIds,
+        toRecommendationPreferences(profile, recentRecipeIds)
+      )
+      const recipe = availability?.recipe
 
       if (!recipe) {
         this.setData({
@@ -484,13 +493,13 @@ Page({
         return
       }
 
-      const selectedIds = await readSelectedIngredientIds()
       const selectedSet = new Set(selectedIds)
       const allIngredientIds = Array.from(new Set([
         ...selectedIds,
         ...recipe.requiredIngredientIds,
         ...recipe.optionalIngredientIds,
-        ...recipe.seasoningIds
+        ...recipe.seasoningIds,
+        ...(availability?.substituteSuggestions || []).flatMap((suggestion) => suggestion.substituteIngredientIds)
       ]))
       const allIngredients = await getIngredientsByIds(allIngredientIds)
       const ingredientMap = buildIngredientMap(allIngredients)
@@ -508,13 +517,19 @@ Page({
       const optionalIngredients = foodViews.filter((item) => !item.owned && !item.required)
       const ownedSeasonings = seasoningViews.filter((item) => item.owned)
       const missingSeasonings = seasoningViews.filter((item) => !item.owned)
-      const selectedIngredients = allIngredients.filter((ingredient) => selectedSet.has(ingredient.id))
-      const alternativeSuggestions = buildAlternativeSuggestions(
-        recipe,
+      const alternativeSuggestions = (availability?.substituteSuggestions || []).map((suggestion) => ({
+        id: suggestion.missingIngredientId,
+        missingName: suggestion.missingIngredientName,
+        substituteText: suggestion.substituteText,
+        explanation: suggestion.explanation,
+        impact: suggestion.impact,
+        sourceText: suggestion.source === 'ai' ? 'AI 主厨建议' : '本地主厨建议',
+        riskClass: suggestion.risk === 'high' ? 'risk-high' : suggestion.risk === 'medium' ? 'risk-medium' : 'risk-low'
+      }))
+      const preparationItems = buildPreparationItems(
         missingIngredients,
         missingSeasonings,
-        optionalIngredients,
-        selectedIngredients,
+        availability?.substituteSuggestions || [],
         ingredientMap
       )
       const favorite = await isFavoriteRecipe(recipe.id)
@@ -535,7 +550,7 @@ Page({
         scoreText: `${recipe.score.toFixed(1)} 分`,
         matchText: `${Math.round(((recipe.requiredIngredientIds.length - missingIngredients.length) / Math.max(recipe.requiredIngredientIds.length, 1)) * 100)}%`,
         cookedText: formatCookedCount(recipe.cookedCount),
-        aiReason: buildAiReason(recipe, missingIngredients, missingSeasonings),
+        aiReason: availability?.aiReason || availability?.reason || buildAiReason(recipe, missingIngredients, missingSeasonings),
         ownedIngredientCount: ownedIngredients.length,
         missingIngredientCount: missingIngredients.length,
         optionalIngredientCount: optionalIngredients.length,
@@ -546,6 +561,9 @@ Page({
         missingSeasoningCount: missingSeasonings.length,
         ownedSeasonings,
         missingSeasonings,
+        preparationItems,
+        selectedPreparationCount: preparationItems.length,
+        addingToShoppingList: false,
         alternativeSuggestions,
         hasAlternativeSuggestions: alternativeSuggestions.length > 0,
         steps: buildStepViews(recipe),
@@ -553,7 +571,8 @@ Page({
         heatTips: buildHeatTips(recipe.steps),
         timerTips: buildTimerTips(recipe.steps),
         activeStepOrder: 0,
-        cookingStarted: false
+        cookingStarted: false,
+        startingCooking: false
       })
     } catch (_error) {
       this.setData({
@@ -624,6 +643,92 @@ Page({
     })
   },
 
+  onPreparationSelectionChange(
+    this: RecipeDetailPageInstance,
+    event: { detail?: { ingredientId?: string; selected?: boolean } }
+  ) {
+    const ingredientId = event.detail?.ingredientId || ''
+    const preparationItems = this.data.preparationItems.map((item) => item.id === ingredientId
+      ? { ...item, selected: event.detail?.selected === true }
+      : item)
+    this.setData({
+      preparationItems,
+      selectedPreparationCount: preparationItems.filter((item) => item.selected).length
+    })
+  },
+
+  onPreparationAlternativeChange(
+    this: RecipeDetailPageInstance,
+    event: { detail?: { ingredientId?: string; alternativeIndex?: number } }
+  ) {
+    const ingredientId = event.detail?.ingredientId || ''
+    const alternativeIndex = Number(event.detail?.alternativeIndex ?? -1)
+    this.setData({
+      preparationItems: this.data.preparationItems.map((item) => item.id === ingredientId
+        ? { ...item, alternativeIndex, selected: true }
+        : item),
+      selectedPreparationCount: this.data.preparationItems.filter((item) => item.selected || item.id === ingredientId).length
+    })
+  },
+
+  onSelectAllPreparation(this: RecipeDetailPageInstance) {
+    const shouldSelect = this.data.selectedPreparationCount !== this.data.preparationItems.length
+    const preparationItems = this.data.preparationItems.map((item) => ({ ...item, selected: shouldSelect }))
+    this.setData({
+      preparationItems,
+      selectedPreparationCount: shouldSelect ? preparationItems.length : 0
+    })
+  },
+
+  async onAddToShoppingList(this: RecipeDetailPageInstance) {
+    if (this.data.addingToShoppingList) return
+    const inputs: ShoppingListItemInput[] = []
+    this.data.preparationItems.filter((item) => item.selected).forEach((item) => {
+      const alternative = item.alternativeIndex >= 0 ? item.alternatives[item.alternativeIndex] : undefined
+      if (alternative) {
+        alternative.ingredients.forEach((ingredient) => inputs.push({
+          ingredientId: ingredient.id,
+          name: ingredient.name,
+          amountText: '适量',
+          sourceRecipeId: this.data.recipeId,
+          sourceRecipeName: this.data.recipeName,
+          note: `替代 ${item.name}`
+        }))
+        return
+      }
+      inputs.push({
+        ingredientId: item.id,
+        name: item.name,
+        amountText: item.amount,
+        sourceRecipeId: this.data.recipeId,
+        sourceRecipeName: this.data.recipeName,
+        note: item.isSeasoning ? '调味料' : ''
+      })
+    })
+    if (inputs.length === 0) {
+      wx.showToast({ title: '请先选择要准备的食材', icon: 'none' })
+      return
+    }
+    this.setData({ addingToShoppingList: true })
+    const result = await addShoppingListStoreItems(inputs)
+    this.setData({ addingToShoppingList: false })
+    if (!result.ok) {
+      wx.showToast({ title: result.message, icon: 'none' })
+      return
+    }
+    const blockedText = result.data.blockedNames.length > 0
+      ? `，已拦截 ${result.data.blockedNames.join('、')}`
+      : ''
+    wx.showToast({
+      title: `已加入购物清单${blockedText}`,
+      icon: result.data.blockedNames.length > 0 ? 'none' : 'success'
+    })
+  },
+
+  goToShoppingList() {
+    wx.navigateTo({ url: '/pages/shopping-list/index' })
+  },
+
   onImageError(this: RecipeDetailPageInstance) {
     if (this.data.imageFailed) {
       return
@@ -658,27 +763,112 @@ Page({
     })
   },
 
-  onStartCooking(this: RecipeDetailPageInstance) {
-    const firstStep = this.data.steps[0]
-    const pageScrollTo = (wx as unknown as {
-      pageScrollTo?: (options: { selector: string; duration: number }) => void
-    }).pageScrollTo
-
-    this.setData({
-      activeStepOrder: firstStep ? firstStep.order : 0,
-      cookingStarted: true
-    })
-
-    if (typeof pageScrollTo === 'function') {
-      pageScrollTo({
-        selector: '#cooking-steps',
-        duration: 260
-      })
+  async onStartCooking(this: RecipeDetailPageInstance) {
+    if (this.data.startingCooking || !this.data.recipeId) {
+      return
     }
 
-    wx.showToast({
-      title: '从第 1 步开始',
-      icon: 'none'
+    this.setData({ startingCooking: true })
+
+    try {
+      const recipe = await getRecipeById(this.data.recipeId)
+      if (!recipe || recipe.steps.length === 0) {
+        this.setData({ startingCooking: false })
+        wx.showToast({ title: '这份菜谱暂时没有可用步骤', icon: 'none' })
+        return
+      }
+
+      const result = await startOrResumeCookingSessionStore({
+        recipeId: recipe.id,
+        recipeSource: 'local',
+        recipeSnapshot: createLocalRecipeSnapshot(recipe)
+      })
+
+      if (!result.ok) {
+        this.setData({ startingCooking: false })
+        if (result.canReset) {
+          wx.navigateTo({
+            url: '/pages/cooking-mode/index?sessionId=repair-cooking-progress'
+          })
+          return
+        }
+        wx.showToast({ title: result.message, icon: 'none' })
+        return
+      }
+
+      this.setData({
+        activeStepOrder: result.data.session.currentStepIndex + 1,
+        cookingStarted: true,
+        startingCooking: false
+      })
+      wx.navigateTo({
+        url: `/pages/cooking-mode/index?sessionId=${encodeURIComponent(result.data.session.id)}&resumed=${result.data.resumed ? '1' : '0'}`
+      })
+    } catch (_error) {
+      this.setData({ startingCooking: false })
+      wx.showToast({ title: '料理模式准备失败，请稍后再试', icon: 'none' })
+    }
+  },
+
+  async onMadeItTap(this: RecipeDetailPageInstance) {
+    if (!this.data.recipeId || this.data.feedbackSubmitting) return
+    const feedbackHistorySessionId = `manual:${this.data.recipeId}:${Date.now()}`
+    this.setData({ feedbackVisible: true, feedbackHistorySessionId })
+    const result = await recordCookingHistoryStore({
+      sessionId: feedbackHistorySessionId,
+      recipeId: this.data.recipeId,
+      recipeName: this.data.recipeName,
+      completedAt: Date.now()
     })
+    if (!result.ok) wx.showToast({ title: result.message, icon: 'none' })
+  },
+
+  async onFeedbackSubmit(
+    this: RecipeDetailPageInstance,
+    event: {
+      detail?: {
+        rating?: CookingFeedbackRating
+        tags?: CookingFeedbackTag[]
+        note?: string
+      }
+    }
+  ) {
+    if (!event.detail?.rating || this.data.feedbackSubmitting) return
+    this.setData({ feedbackSubmitting: true })
+    const recipe = await getRecipeById(this.data.recipeId)
+    const result = await submitCookingFeedbackStore({
+      sessionId: this.data.feedbackHistorySessionId,
+      recipeId: this.data.recipeId,
+      recipeName: this.data.recipeName,
+      rating: event.detail.rating,
+      tags: event.detail.tags || [],
+      note: event.detail.note || '',
+      recipeTags: recipe?.tags || this.data.tags,
+      ingredientIds: recipe?.ingredientIds || []
+    })
+    this.setData({ feedbackSubmitting: false })
+    if (!result.ok) {
+      wx.showToast({ title: result.message, icon: 'none' })
+      return
+    }
+    this.setData({ feedbackVisible: false })
+    wx.showToast({ title: '已记录你的口味偏好', icon: 'success' })
+  },
+
+  async onFeedbackSkip(this: RecipeDetailPageInstance) {
+    if (this.data.feedbackSubmitting) return
+    this.setData({ feedbackSubmitting: true })
+    const result = await skipCookingFeedbackStore({
+      sessionId: this.data.feedbackHistorySessionId,
+      recipeId: this.data.recipeId,
+      recipeName: this.data.recipeName,
+      completedAt: Date.now()
+    })
+    this.setData({ feedbackSubmitting: false })
+    if (!result.ok) {
+      wx.showToast({ title: result.message, icon: 'none' })
+      return
+    }
+    this.setData({ feedbackVisible: false })
   }
 })

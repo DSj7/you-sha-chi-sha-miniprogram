@@ -37,6 +37,7 @@ page {
   --color-surface: var(--md-surface);
   --color-surface-warm: var(--md-surface-warm);
   --color-text: var(--md-text);
+  --color-text-soft: var(--md-text-soft);
   --color-text-secondary: var(--md-text-secondary);
   --color-text-muted: var(--md-text-muted);
   --color-border: var(--md-border);

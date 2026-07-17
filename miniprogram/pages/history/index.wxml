@@ -1,15 +1,35 @@
 <view class="history-page">
   <view class="page-hero">
-    <view class="hero-kicker">我的足迹</view>
-    <view class="hero-title">浏览历史</view>
-    <view class="hero-subtitle">看过的菜谱都收在这里，方便继续挑选。</view>
+    <view class="hero-kicker">{{feedbackView ? 'TASTE MEMORY' : '我的足迹'}}</view>
+    <view class="hero-title">{{feedbackView ? '反馈历史' : '料理足迹'}}</view>
+    <view class="hero-subtitle">{{feedbackView ? '每一次品尝都会沉淀为下一次更合口味的推荐。' : '做过与看过的菜谱都收在这里，方便继续挑选。'}}</view>
     <view wx:if="{{!loading && !errorMessage}}" class="count-pill">共 {{count}} 条记录</view>
   </view>
 
   <view class="page-content">
-    <loading-state wx:if="{{loading}}" title="正在整理浏览记录" description="最近查看的菜单即将呈现" />
-    <error-state wx:elif="{{errorMessage}}" title="浏览足迹暂时没有呈现" description="看过的菜单仍然保留，稍后可以从这里继续。" reason="这次读取没有完成。" action-text="重新尝试" secondary-action-text="返回首页" bind:actiontap="onRetry" bind:secondaryactiontap="goHome" />
+    <loading-state wx:if="{{loading}}" title="{{feedbackView ? '正在整理口味记忆' : '正在整理料理足迹'}}" description="{{feedbackView ? '完成过的料理反馈即将呈现' : '做过与最近查看的菜单即将呈现'}}" />
+    <error-state wx:elif="{{errorMessage}}" title="{{feedbackView ? '反馈历史暂时没有呈现' : '料理足迹暂时没有呈现'}}" description="你的记录仍然保留，稍后可以从这里继续。" reason="{{errorMessage}}" action-text="重新尝试" secondary-action-text="返回首页" bind:actiontap="onRetry" bind:secondaryactiontap="goHome" />
+    <view wx:elif="{{empty && feedbackView}}" class="feedback-empty">
+      <view class="feedback-empty-mark">口味</view>
+      <view class="feedback-empty-title">还没有口味反馈</view>
+      <view class="feedback-empty-copy">完成一道料理并提交感受后，推荐会从这里开始学习。</view>
+      <button class="feedback-empty-action" bindtap="goToRanking">去看今日菜单</button>
+    </view>
     <empty-state wx:elif="{{empty}}" preset="noHistory" bind:actiontap="goToRanking" bind:secondaryactiontap="goHome" />
+    <view wx:elif="{{feedbackView}}" class="feedback-list">
+      <view wx:for="{{feedbackItems}}" wx:key="id" class="feedback-card">
+        <view class="feedback-card-head">
+          <view>
+            <view class="feedback-recipe-name">{{item.recipeName}}</view>
+            <view class="feedback-date">{{item.createdText}}</view>
+          </view>
+          <view class="feedback-rating">{{item.ratingText}}</view>
+        </view>
+        <view wx:if="{{item.tagsText}}" class="feedback-tags">{{item.tagsText}}</view>
+        <view wx:if="{{item.note}}" class="feedback-note">“{{item.note}}”</view>
+        <view class="feedback-learning">已用于调整后续推荐</view>
+      </view>
+    </view>
     <view wx:else class="recipe-list">
       <recipe-card wx:for="{{recipes}}" wx:key="id" recipe-id="{{item.id}}" name="{{item.name}}" description="{{item.description}}" cover-image="{{item.coverImage}}" time-text="{{item.timeText}}" difficulty-text="{{item.difficultyText}}" score-text="{{item.scoreText}}" cooked-text="{{item.cookedText}}" reason="{{item.reason}}" compact="{{true}}" bind:taprecipe="onRecipeTap" />
     </view>

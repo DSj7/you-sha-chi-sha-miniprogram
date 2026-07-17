@@ -1,0 +1,11 @@
+{
+  "navigationBarTitleText": "购物清单",
+  "navigationBarBackgroundColor": "#F7F3EE",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "shopping-item": "/components/shopping-item/index",
+    "loading-state": "/components/loading-state/index",
+    "error-state": "/components/error-state/index",
+    "empty-state": "/components/empty-state/index"
+  }
+}

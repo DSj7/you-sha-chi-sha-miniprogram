@@ -190,6 +190,14 @@
   text-align: center;
 }
 
+.primary-button.cooking-entry-button {
+  margin-bottom: 18rpx;
+  background: linear-gradient(135deg, var(--md-walnut), #2f2822);
+  color: var(--md-on-dark);
+  letter-spacing: 4rpx;
+  box-shadow: var(--shadow-primary);
+}
+
 .option-selected {
   border-color: var(--md-gold);
   background: var(--color-primary-light);

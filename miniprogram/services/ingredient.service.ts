@@ -2,6 +2,7 @@ import { ingredientCategories, mockIngredients } from '../mock/ingredients'
 import type { Ingredient, IngredientCategory, IngredientCategoryId } from '../models/ingredient'
 import { STORAGE_KEYS } from '../utils/constants'
 import { getStorageValue, setStorageValue } from '../utils/storage'
+import { readPantryItems, syncPantryWithSelectedIngredientIds } from './pantry.service'
 
 export async function getAllIngredients(): Promise<Ingredient[]> {
   return mockIngredients
@@ -41,6 +42,9 @@ export async function searchIngredients(query: string): Promise<Ingredient[]> {
 }
 
 export async function getSelectedIngredientIds(): Promise<string[]> {
+  // Pantry is the V2 source of truth. Reading it first refreshes the legacy mirror,
+  // including removing items that have just crossed their expiry date.
+  await readPantryItems()
   return getStorageValue<string[]>(STORAGE_KEYS.selectedIngredientIds, [])
 }
 
@@ -51,7 +55,9 @@ export async function getSelectedIngredients(): Promise<Ingredient[]> {
 }
 
 export async function saveSelectedIngredientIds(ids: string[]): Promise<void> {
-  setStorageValue(STORAGE_KEYS.selectedIngredientIds, Array.from(new Set(ids)))
+  const normalizedIds = Array.from(new Set(ids))
+  setStorageValue(STORAGE_KEYS.selectedIngredientIds, normalizedIds)
+  await syncPantryWithSelectedIngredientIds(normalizedIds)
 }
 
 export async function toggleSelectedIngredientId(id: string): Promise<string[]> {

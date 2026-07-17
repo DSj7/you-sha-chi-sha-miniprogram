@@ -59,6 +59,22 @@
           </view>
           <view class="entry-arrow">›</view>
         </view>
+        <view class="content-entry shopping-entry" bindtap="goToShoppingList">
+          <view class="entry-icon">清单</view>
+          <view class="entry-copy">
+            <view class="entry-title">购物清单</view>
+            <view class="entry-meta">{{shoppingPendingCount > 0 ? '仍有 ' + shoppingPendingCount + ' 样食材待准备' : '今晚食材已备齐'}}</view>
+          </view>
+          <view class="entry-arrow">›</view>
+        </view>
+        <view class="content-entry feedback-entry" bindtap="goToFeedbackHistory">
+          <view class="entry-icon">口味</view>
+          <view class="entry-copy">
+            <view class="entry-title">反馈历史</view>
+            <view class="entry-meta">{{feedbackCount > 0 ? '已记录 ' + feedbackCount + ' 次口味反馈' : '完成料理后记录口味'}}</view>
+          </view>
+          <view class="entry-arrow">›</view>
+        </view>
       </view>
 
       <view class="section-heading preference-heading">

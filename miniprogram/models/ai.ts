@@ -1,5 +1,7 @@
 import type { Ingredient } from './ingredient'
 import type { RecipeDifficulty } from './recipe'
+import type { RecipeSubstitution } from './substitution'
+import type { UserPreference } from './user'
 
 export type AiMode = 'mock' | 'cloud'
 
@@ -21,6 +23,7 @@ export interface AiRecommendation {
   rank: number
   reason: string
   alternativeSuggestions: string[]
+  substituteSuggestions?: RecipeSubstitution[]
   confidence: number
   tags?: string[]
 }
@@ -47,13 +50,7 @@ export interface GeneratedRecipeStep {
   tips: string
 }
 
-export interface GeneratedRecipeSubstitution {
-  ingredientId: string
-  ingredientName: string
-  substituteIngredientId: string
-  substituteName: string
-  note: string
-}
+export type GeneratedRecipeSubstitution = RecipeSubstitution
 
 export interface GeneratedRecipe {
   title: string
@@ -109,20 +106,6 @@ export interface AiChatResponse {
   source: 'cloud' | 'fallback'
 }
 
-export interface UserPreference {
-  maxTimeMinutes?: number
-  maxDifficulty?: RecipeDifficulty
-  dislikedIngredientIds?: string[]
-  dislikedIngredients?: string[]
-  allergenTags?: string[]
-  availableTools?: string[]
-  tasteTags?: string[]
-  dietTypes?: string[]
-  commonIngredientIds?: string[]
-  familySize?: number
-  recentRecipeIds?: string[]
-}
-
 export interface AiRecommendationCandidate {
   recipeId: string
   name: string
@@ -147,6 +130,8 @@ export interface AiRecommendationRequest {
   candidates: AiRecommendationCandidate[]
   preference?: UserPreference
 }
+
+export type { UserPreference }
 
 export interface AiRecommendationServiceInput {
   mode?: AiMode

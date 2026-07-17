@@ -1,0 +1,13 @@
+.shopping-item { display: flex; align-items: center; min-height: 132rpx; box-sizing: border-box; padding: 24rpx 22rpx; border: 1rpx solid var(--color-border-soft); border-radius: 30rpx; background: #fff; box-shadow: var(--shadow-card); transition: opacity .2s ease, background .2s ease; }
+.shopping-item.is-checked { background: #f2f1ed; opacity: .68; box-shadow: var(--shadow-soft); }
+.check-control { display: flex; flex: 0 0 62rpx; align-items: center; justify-content: flex-start; }
+.check-circle { display: flex; align-items: center; justify-content: center; width: 40rpx; height: 40rpx; box-sizing: border-box; border: 2rpx solid #bba991; border-radius: 50%; color: #fff; font-size: 24rpx; font-weight: 700; }
+.is-checked .check-circle { border-color: #65705e; background: #65705e; }
+.item-main { flex: 1; min-width: 0; }
+.item-head { display: flex; align-items: baseline; gap: 14rpx; }
+.item-name { flex: 1; min-width: 0; overflow: hidden; color: var(--color-text); font-size: 29rpx; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.item-amount { flex: 0 0 auto; color: var(--color-primary-dark); font-size: 22rpx; }
+.item-source { margin-top: 8rpx; overflow: hidden; color: var(--color-text-secondary); font-size: 21rpx; text-overflow: ellipsis; white-space: nowrap; }
+.item-note { margin-top: 6rpx; color: var(--color-text-muted); font-size: 20rpx; }
+.is-checked .item-name, .is-checked .item-amount { color: #817b75; text-decoration: line-through; }
+.delete-action { flex: 0 0 auto; margin-left: 18rpx; padding: 12rpx 4rpx 12rpx 12rpx; color: var(--color-danger); font-size: 21rpx; }

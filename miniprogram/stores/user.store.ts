@@ -1,6 +1,9 @@
 import type { AllergenTag } from '../models/ingredient'
 import type { RecipeDifficulty } from '../models/recipe'
-import type { LocalUserProfile } from '../models/user'
+import {
+  USER_PREFERENCE_LEARNING_VERSION,
+  type LocalUserProfile
+} from '../models/user'
 import {
   getFavoriteRecipeIds,
   getRemoteUserProfile,
@@ -27,9 +30,17 @@ const DEFAULT_USER_PROFILE: LocalUserProfile = {
   availableTools: ['炒锅', '锅铲', '刀', '砧板'],
   commonIngredientIds: [],
   familySize: 2,
+  ingredientWeights: {},
+  recipeTagWeights: {},
+  tasteSignalWeights: {},
+  learningVersion: USER_PREFERENCE_LEARNING_VERSION,
   updatedAt: 0,
   syncStatus: 'synced'
 }
+
+const PREFERENCE_WEIGHT_LIMIT = 300
+const PREFERENCE_WEIGHT_MIN = -5
+const PREFERENCE_WEIGHT_MAX = 5
 
 function uniqueStrings(values: unknown, limit = 50): string[] {
   if (!Array.isArray(values)) {
@@ -58,6 +69,31 @@ function normalizeFamilySize(value: unknown): number {
     : DEFAULT_USER_PROFILE.familySize
 }
 
+function normalizePreferenceWeights(value: unknown): Record<string, number> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {}
+  }
+
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>)
+      .map(([key, weight]) => [key.trim(), weight] as const)
+      .filter((entry): entry is readonly [string, number] => {
+        return Boolean(entry[0]) && typeof entry[1] === 'number' && Number.isFinite(entry[1])
+      })
+      .slice(0, PREFERENCE_WEIGHT_LIMIT)
+      .map(([key, weight]) => [
+        key,
+        Math.max(PREFERENCE_WEIGHT_MIN, Math.min(PREFERENCE_WEIGHT_MAX, weight))
+      ])
+  )
+}
+
+function normalizeLearningVersion(value: unknown): number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1
+    ? value
+    : USER_PREFERENCE_LEARNING_VERSION
+}
+
 export function normalizeUserProfile(value: Partial<LocalUserProfile> | null | undefined): LocalUserProfile {
   const raw = value || {}
 
@@ -83,6 +119,10 @@ export function normalizeUserProfile(value: Partial<LocalUserProfile> | null | u
     availableTools: uniqueStrings(raw.availableTools, 40),
     commonIngredientIds: uniqueStrings(raw.commonIngredientIds, 80),
     familySize: normalizeFamilySize(raw.familySize),
+    ingredientWeights: normalizePreferenceWeights(raw.ingredientWeights),
+    recipeTagWeights: normalizePreferenceWeights(raw.recipeTagWeights),
+    tasteSignalWeights: normalizePreferenceWeights(raw.tasteSignalWeights),
+    learningVersion: normalizeLearningVersion(raw.learningVersion),
     updatedAt: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? raw.updatedAt : 0,
     lastSyncedAt: typeof raw.lastSyncedAt === 'number' && Number.isFinite(raw.lastSyncedAt)
       ? raw.lastSyncedAt
@@ -122,6 +162,19 @@ function mergeCleanProfiles(local: LocalUserProfile, remote: LocalUserProfile): 
       ...local.commonIngredientIds,
       ...remote.commonIngredientIds
     ])),
+    ingredientWeights: {
+      ...local.ingredientWeights,
+      ...remote.ingredientWeights
+    },
+    recipeTagWeights: {
+      ...local.recipeTagWeights,
+      ...remote.recipeTagWeights
+    },
+    tasteSignalWeights: {
+      ...local.tasteSignalWeights,
+      ...remote.tasteSignalWeights
+    },
+    learningVersion: Math.max(local.learningVersion, remote.learningVersion),
     lastSyncedAt: Date.now(),
     syncStatus: 'synced'
   })
@@ -167,6 +220,10 @@ export async function syncUserProfile(): Promise<LocalUserProfile> {
     })
     const syncedProfile = normalizeUserProfile({
       ...(savedProfile || localProfile),
+      ingredientWeights: savedProfile?.ingredientWeights ?? localProfile.ingredientWeights,
+      recipeTagWeights: savedProfile?.recipeTagWeights ?? localProfile.recipeTagWeights,
+      tasteSignalWeights: savedProfile?.tasteSignalWeights ?? localProfile.tasteSignalWeights,
+      learningVersion: savedProfile?.learningVersion ?? localProfile.learningVersion,
       lastSyncedAt: Date.now(),
       syncStatus: savedProfile ? 'synced' : 'error'
     })
@@ -194,7 +251,10 @@ export function toRecommendationPreferences(
     availableTools: profile.availableTools,
     commonIngredientIds: profile.commonIngredientIds,
     familySize: profile.familySize,
-    recentRecipeIds
+    recentRecipeIds,
+    ingredientWeights: profile.ingredientWeights,
+    recipeTagWeights: profile.recipeTagWeights,
+    tasteSignalWeights: profile.tasteSignalWeights
   }
 }
 

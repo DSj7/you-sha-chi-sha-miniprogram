@@ -1,6 +1,15 @@
 import { STORAGE_KEYS } from '../utils/constants'
-import { getStorageValue, setStorageValue } from '../utils/storage'
+import {
+  getStorageValue,
+  readStorageValue,
+  setStorageValue,
+  writeStorageValue,
+  type StoredCollection,
+  type StorageReadResult,
+  type StorageMutationResult
+} from '../utils/storage'
 import type { LocalUserProfile } from '../models/user'
+import type { CookingFeedback, CookingHistoryEntry } from '../models/cooking'
 
 const USER_SERVICE_FUNCTION_NAME = 'userService'
 
@@ -10,6 +19,28 @@ export async function getFavoriteRecipeIds(): Promise<string[]> {
 
 export async function saveFavoriteRecipeIds(ids: string[]): Promise<void> {
   setStorageValue(STORAGE_KEYS.favoriteRecipeIds, ids)
+}
+
+export function readCookingFeedbackCollection():
+StorageReadResult<StoredCollection<CookingFeedback>> {
+  return readStorageValue<StoredCollection<CookingFeedback>>(STORAGE_KEYS.cookingFeedbackV1)
+}
+
+export function writeCookingFeedbackCollection(
+  collection: StoredCollection<CookingFeedback>
+): StorageMutationResult {
+  return writeStorageValue(STORAGE_KEYS.cookingFeedbackV1, collection)
+}
+
+export function readCookingHistoryCollection():
+StorageReadResult<StoredCollection<CookingHistoryEntry>> {
+  return readStorageValue<StoredCollection<CookingHistoryEntry>>(STORAGE_KEYS.cookingHistoryV1)
+}
+
+export function writeCookingHistoryCollection(
+  collection: StoredCollection<CookingHistoryEntry>
+): StorageMutationResult {
+  return writeStorageValue(STORAGE_KEYS.cookingHistoryV1, collection)
 }
 
 function hasCloudRuntime(): boolean {

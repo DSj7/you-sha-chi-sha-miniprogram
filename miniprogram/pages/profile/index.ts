@@ -1,5 +1,4 @@
 import { getCommonIngredients } from '../../services/ingredient.service'
-import { readSelectedIngredientIds } from '../../stores/ingredient.store'
 import {
   clearUserCache,
   readBrowsingHistoryRecipeIds,
@@ -14,6 +13,10 @@ import {
   hasCloudAiRuntime
 } from '../../utils/ai-config'
 import type { RecipeDifficulty } from '../../models/recipe'
+import { USER_PREFERENCE_LEARNING_VERSION } from '../../models/user'
+import { readShoppingListItems } from '../../services/shopping-list.service'
+import { readPantryItems } from '../../services/pantry.service'
+import { loadFeedbackStore } from '../../stores/feedback.store'
 
 interface SelectOption {
   id: string
@@ -29,6 +32,8 @@ interface ProfilePageData {
   favoriteCount: number
   historyCount: number
   selectedCount: number
+  shoppingPendingCount: number
+  feedbackCount: number
   aiStatusText: string
   aiStatusHint: string
   aiReady: boolean
@@ -68,6 +73,10 @@ const DEFAULT_PROFILE: LocalUserProfile = {
   availableTools: ['炒锅', '锅铲', '刀', '砧板'],
   commonIngredientIds: [],
   familySize: 2,
+  ingredientWeights: {},
+  recipeTagWeights: {},
+  tasteSignalWeights: {},
+  learningVersion: USER_PREFERENCE_LEARNING_VERSION,
   updatedAt: 0,
   syncStatus: 'synced'
 }
@@ -182,6 +191,8 @@ Page({
     favoriteCount: 0,
     historyCount: 0,
     selectedCount: 0,
+    shoppingPendingCount: 0,
+    feedbackCount: 0,
     aiStatusText: '正在检查',
     aiStatusHint: '正在确认私人主厨服务状态',
     aiReady: false,
@@ -218,12 +229,22 @@ Page({
         errorMessage: ''
       })
 
-      const [profile, favoriteIds, historyIds, selectedIds, commonIngredients] = await Promise.all([
+      const [
+        profile,
+        favoriteIds,
+        historyIds,
+        pantryResult,
+        commonIngredients,
+        shoppingListResult,
+        feedbackResult
+      ] = await Promise.all([
         syncUserProfile(),
         readFavoriteRecipeIds(),
         readBrowsingHistoryRecipeIds(),
-        readSelectedIngredientIds(),
-        getCommonIngredients(24)
+        readPantryItems(),
+        getCommonIngredients(24),
+        readShoppingListItems(),
+        loadFeedbackStore()
       ])
       const commonOptions = commonIngredients.map((ingredient) => ({
         id: ingredient.id,
@@ -236,7 +257,11 @@ Page({
         profile,
         favoriteCount: favoriteIds.length,
         historyCount: historyIds.length,
-        selectedCount: selectedIds.length,
+        selectedCount: pantryResult.ok
+          ? pantryResult.data.filter((item) => item.status === 'active' && item.quantity > 0).length
+          : 0,
+        shoppingPendingCount: shoppingListResult.ok ? shoppingListResult.data.filter((item) => !item.checked).length : 0,
+        feedbackCount: feedbackResult.ok ? feedbackResult.data.length : 0,
         aiReady: getAiMode() === 'cloud' && hasCloudAiRuntime(),
         aiStatusText: getAiMode() === 'cloud' && hasCloudAiRuntime() ? 'AI 私人主厨可用' : '当前使用基础推荐',
         aiStatusHint: getAiMode() === 'cloud' && hasCloudAiRuntime()
@@ -353,6 +378,18 @@ Page({
   goToPantry() {
     wx.navigateTo({
       url: '/pages/pantry/index'
+    })
+  },
+
+  goToShoppingList() {
+    wx.navigateTo({
+      url: '/pages/shopping-list/index'
+    })
+  },
+
+  goToFeedbackHistory() {
+    wx.navigateTo({
+      url: '/pages/history/index?view=feedback'
     })
   },
 
