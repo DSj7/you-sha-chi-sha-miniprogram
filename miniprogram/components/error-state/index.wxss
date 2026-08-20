@@ -1,1 +1,112 @@
-@import "../../styles/status-state.wxss";
+.state {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 52rpx 36rpx 36rpx;
+  border: 1rpx solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(160deg, var(--color-surface) 0%, var(--color-surface-warm) 100%);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.state::before {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 112rpx;
+  height: 2rpx;
+  background: var(--md-gold);
+  content: '';
+  opacity: 0.76;
+  transform: translateX(-50%);
+}
+
+.state-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  margin-bottom: 18rpx;
+}
+
+.state-ornament::before,
+.state-ornament::after {
+  width: 34rpx;
+  height: 1rpx;
+  background: var(--color-border);
+  content: '';
+}
+
+.state-ornament-mark {
+  width: 8rpx;
+  height: 8rpx;
+  border: 2rpx solid var(--md-gold);
+  transform: rotate(45deg);
+}
+
+.state-eyebrow {
+  margin-bottom: 12rpx;
+  color: var(--color-primary-dark);
+  font-size: var(--font-caption);
+  font-weight: 600;
+  letter-spacing: 3rpx;
+  line-height: var(--line-tight);
+}
+
+.state-title {
+  color: var(--color-text);
+  font-size: var(--font-lg);
+  font-weight: 600;
+  line-height: var(--line-tight);
+}
+
+.state-desc {
+  max-width: 560rpx;
+  margin: 16rpx auto 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-sm);
+  line-height: var(--line-loose);
+}
+
+.state-reason {
+  display: inline-block;
+  margin-top: 14rpx;
+  color: var(--color-text-muted);
+  font-size: var(--font-xs);
+  line-height: var(--line-loose);
+}
+
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16rpx;
+  margin-top: 30rpx;
+}
+
+.state-button {
+  min-width: 224rpx;
+  height: var(--button-height-sm);
+  margin: 0;
+  padding: 0 var(--button-padding-x);
+  border-radius: var(--button-radius);
+  background: var(--md-walnut);
+  color: var(--md-on-dark);
+  font-size: var(--font-sm);
+  font-weight: 600;
+  line-height: var(--button-height-sm);
+  box-shadow: var(--shadow-primary);
+}
+
+.state-button-secondary {
+  border: 2rpx solid var(--color-border);
+  background: transparent;
+  color: var(--md-walnut-soft);
+  line-height: calc(var(--button-height-sm) - 4rpx);
+  box-shadow: none;
+}
+
+.state-button::after {
+  border: none;
+}

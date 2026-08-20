@@ -63,23 +63,59 @@
       </view>
 
       <empty-state
-        wx:if="{{empty}}"
+        wx:if="{{emptyState === 'inventory'}}"
         eyebrow="YOUR FIRST INGREDIENT"
-        title="把第一份食材放进冰箱"
-        description="记录数量和保质期，推荐时会优先照顾快过期的食材。"
-        action-text="添加第一份食材"
+        title="冰箱里还没有食材"
+        description="添加食材后，就能获得更准确的做菜推荐"
+        action-text="添加食材"
         secondary-action-text="从食材库选择"
         bind:actiontap="openAddForm"
         bind:secondaryactiontap="goToIngredients"
       />
 
       <empty-state
-        wx:elif="{{searchEmpty}}"
+        wx:elif="{{emptyState === 'search'}}"
         eyebrow="PANTRY SEARCH"
-        title="没有找到这份食材"
-        description="换一个名称，或切回“全部”继续查看。"
-        action-text="添加食材"
-        bind:actiontap="openAddForm"
+        title="没有找到相关食材"
+        description="换个名称或清除搜索条件再试试"
+        action-text="清除搜索"
+        bind:actiontap="onClearSearch"
+      />
+
+      <empty-state
+        wx:elif="{{emptyState === 'today'}}"
+        eyebrow="FRESHNESS NOTE"
+        title="今天没有到期食材"
+        description="状态不错，今天不用着急处理"
+        action-text="查看全部"
+        bind:actiontap="onClearExpiryFilter"
+      />
+
+      <empty-state
+        wx:elif="{{emptyState === 'tomorrow'}}"
+        eyebrow="FRESHNESS NOTE"
+        title="明天没有到期食材"
+        description="目前没有需要明天优先处理的食材"
+        action-text="查看全部"
+        bind:actiontap="onClearExpiryFilter"
+      />
+
+      <empty-state
+        wx:elif="{{emptyState === 'three-days'}}"
+        eyebrow="FRESHNESS NOTE"
+        title="未来 3 天没有到期食材"
+        description="近期食材状态良好"
+        action-text="查看全部"
+        bind:actiontap="onClearExpiryFilter"
+      />
+
+      <empty-state
+        wx:elif="{{emptyState === 'category'}}"
+        eyebrow="PANTRY FILTER"
+        title="没有符合条件的食材"
+        description="可以查看全部食材，或换一个筛选条件"
+        action-text="查看全部"
+        bind:actiontap="onClearExpiryFilter"
       />
 
       <view wx:else class="pantry-list">

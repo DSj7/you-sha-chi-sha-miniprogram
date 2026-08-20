@@ -13,11 +13,12 @@
 .profile-card {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   padding: 26rpx 24rpx;
-  border: 1rpx solid rgba(181, 138, 82, 0.2);
+  border: 1rpx solid rgba(255, 252, 248, 0.14);
   border-radius: var(--radius-lg);
-  background: rgba(255, 252, 248, 0.72);
-  box-shadow: var(--shadow-soft);
+  background: linear-gradient(135deg, #214C3A 0%, #18392C 100%);
+  box-shadow: var(--shadow-float);
 }
 
 .avatar {
@@ -25,8 +26,8 @@
   width: 104rpx;
   height: 104rpx;
   border-radius: var(--radius-md);
-  background: var(--color-primary-light);
-  color: var(--color-primary-dark);
+  background: rgba(255, 252, 248, 0.14);
+  color: #FFFDF9;
   font-size: 44rpx;
   font-weight: 600;
   line-height: 104rpx;
@@ -35,9 +36,15 @@
 }
 
 .profile-main { flex: 1; min-width: 0; margin-left: 22rpx; }
-.nickname { color: var(--color-text); font-family: "Songti SC", "STSong", serif; font-size: 36rpx; font-weight: 600; line-height: 1.25; }
-.slogan { margin-top: 8rpx; color: var(--color-text-secondary); font-size: 24rpx; line-height: 1.45; }
-.sync-pill { display: inline-flex; margin-top: 12rpx; padding: 7rpx 16rpx; border-radius: var(--radius-pill); background: var(--color-primary-light); color: var(--color-primary-dark); font-size: 21rpx; font-weight: 600; }
+.nickname { color: #FFFDF9; font-family: "Songti SC", "STSong", serif; font-size: 36rpx; font-weight: 600; line-height: 1.25; }
+.slogan { margin-top: 8rpx; color: rgba(255, 253, 249, 0.78); font-size: 24rpx; line-height: 1.45; }
+.sync-pill { display: inline-flex; margin-top: 12rpx; padding: 7rpx 16rpx; border-radius: var(--radius-pill); background: rgba(255, 252, 248, 0.14); color: #FFFDF9; font-size: 21rpx; font-weight: 600; }
+.profile-stat-divider { width: 100%; height: 1rpx; margin: 22rpx 0 18rpx; background: rgba(255, 252, 248, 0.2); }
+.profile-stats { display: flex; width: 100%; }
+.profile-stat { flex: 1; min-width: 0; text-align: center; }
+.profile-stat + .profile-stat { border-left: 1rpx solid rgba(255, 252, 248, 0.18); }
+.profile-stat-value { color: #FFFDF9; font-family: "Songti SC", "STSong", serif; font-size: 34rpx; font-weight: 600; line-height: 1.1; }
+.profile-stat-label { margin-top: 7rpx; color: rgba(255, 253, 249, 0.72); font-size: 20rpx; }
 
 .content-sheet {
   position: relative;
@@ -52,21 +59,30 @@
 .section-title { color: var(--color-text); font-size: 31rpx; font-weight: 600; line-height: 1.28; }
 .section-extra { color: var(--color-text-secondary); font-size: 22rpx; line-height: 1.4; }
 .preference-heading { margin-top: 34rpx; }
+.management-heading { margin-top: 34rpx; }
 
 .content-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16rpx; }
 .content-entry { display: flex; align-items: center; min-width: 0; box-sizing: border-box; min-height: 130rpx; padding: 22rpx; border: 1rpx solid var(--color-border-soft); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-soft); }
-.content-entry.pantry-entry { grid-column: 1 / -1; min-height: 112rpx; }
 .content-entry.shopping-entry { grid-column: 1 / -1; min-height: 112rpx; background: linear-gradient(145deg,#fffdf9,#faf5ed); }
 .content-entry.feedback-entry { grid-column: 1 / -1; min-height: 112rpx; background: linear-gradient(145deg,#fcfaf6,#f5eee4); }
 .entry-icon, .shortcut-icon { display: flex; flex: 0 0 60rpx; align-items: center; justify-content: center; width: 60rpx; height: 60rpx; border-radius: var(--radius-sm); background: var(--color-primary-light); color: var(--color-primary-dark); font-size: 29rpx; font-weight: 600; }
 .history-entry .entry-icon { background: var(--md-notice-tint); color: var(--md-notice); }
-.pantry-entry .entry-icon { width: 72rpx; flex-basis: 72rpx; background: var(--color-success-light); color: var(--color-success); font-size: 21rpx; }
 .shopping-entry .entry-icon { width: 72rpx; flex-basis: 72rpx; background: var(--color-primary-light); color: var(--color-primary-dark); font-size: 20rpx; }
 .feedback-entry .entry-icon { width: 72rpx; flex-basis: 72rpx; background: var(--md-notice-tint); color: var(--md-notice); font-size: 20rpx; }
 .entry-copy { flex: 1; min-width: 0; margin-left: 16rpx; }
 .entry-title { color: var(--color-text); font-size: 27rpx; font-weight: 600; line-height: 1.3; }
 .entry-meta { margin-top: 6rpx; color: var(--color-text-secondary); font-size: 22rpx; line-height: 1.35; }
 .entry-arrow { flex: 0 0 auto; margin-left: 10rpx; color: #bea996; font-size: 38rpx; font-weight: 500; line-height: 1; }
+
+.management-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16rpx; }
+.management-entry { display: flex; flex-direction: column; min-width: 0; min-height: 236rpx; padding: 22rpx; box-sizing: border-box; border: 1rpx solid var(--color-border-soft); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-soft); }
+.management-entry:active { opacity: 0.82; transform: scale(0.99); }
+.management-icon { display: flex; align-items: center; justify-content: center; width: 62rpx; height: 62rpx; border-radius: var(--radius-sm); background: var(--color-success-light); color: var(--color-success); font-size: 21rpx; font-weight: 600; }
+.management-icon-quiet { background: var(--color-primary-light); color: var(--color-primary-dark); }
+.management-copy { min-width: 0; margin-top: 18rpx; }
+.management-title { overflow: hidden; color: var(--color-text); font-size: 27rpx; font-weight: 600; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.management-desc { display: -webkit-box; overflow: hidden; margin-top: 7rpx; color: var(--color-text-secondary); font-size: 21rpx; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.management-arrow { margin-top: auto; color: var(--color-primary-dark); font-size: 34rpx; line-height: 1; text-align: right; }
 
 .shortcut-card { overflow: hidden; border: 1rpx solid var(--color-border-soft); border-radius: var(--radius-lg); box-shadow: var(--shadow-soft); }
 .shortcut-row { display: flex; align-items: center; min-height: 112rpx; padding: 18rpx 24rpx; background: #ffffff; }
@@ -124,3 +140,12 @@
 .maintenance-copy { flex: 1; min-width: 0; }
 .maintenance-title { color: var(--color-text); font-size: 26rpx; font-weight: 600; }
 .maintenance-desc { margin-top: 5rpx; color: var(--color-text-secondary); font-size: 22rpx; }
+
+@media (max-width: 340px) {
+  .content-sheet { padding-left: 20rpx; padding-right: 20rpx; }
+  .management-grid { gap: 12rpx; }
+  .management-entry { min-height: 220rpx; padding: 18rpx; }
+  .management-icon { width: 56rpx; height: 56rpx; font-size: 19rpx; }
+  .management-title { font-size: 25rpx; }
+  .management-desc { font-size: 20rpx; }
+}

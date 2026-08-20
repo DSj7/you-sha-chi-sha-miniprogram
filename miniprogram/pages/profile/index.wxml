@@ -25,6 +25,21 @@
           <view class="slogan">{{profile.slogan}}</view>
           <view class="sync-pill">{{syncText}}</view>
         </view>
+        <view class="profile-stat-divider"></view>
+        <view class="profile-stats" aria-label="厨房统计">
+          <view class="profile-stat">
+            <view class="profile-stat-value">{{favoriteCount}}</view>
+            <view class="profile-stat-label">收藏</view>
+          </view>
+          <view class="profile-stat">
+            <view class="profile-stat-value">{{historyCount}}</view>
+            <view class="profile-stat-label">足迹</view>
+          </view>
+          <view class="profile-stat">
+            <view class="profile-stat-value">{{selectedCount}}</view>
+            <view class="profile-stat-label">库存</view>
+          </view>
+        </view>
       </view>
     </view>
 
@@ -51,14 +66,6 @@
           </view>
           <view class="entry-arrow">›</view>
         </view>
-        <view class="content-entry pantry-entry" bindtap="goToPantry">
-          <view class="entry-icon">冰箱</view>
-          <view class="entry-copy">
-            <view class="entry-title">冰箱库存</view>
-            <view class="entry-meta">{{selectedCount > 0 ? selectedCount + ' 种食材' : '还没有食材'}}</view>
-          </view>
-          <view class="entry-arrow">›</view>
-        </view>
         <view class="content-entry shopping-entry" bindtap="goToShoppingList">
           <view class="entry-icon">清单</view>
           <view class="entry-copy">
@@ -74,6 +81,30 @@
             <view class="entry-meta">{{feedbackCount > 0 ? '已记录 ' + feedbackCount + ' 次口味反馈' : '完成料理后记录口味'}}</view>
           </view>
           <view class="entry-arrow">›</view>
+        </view>
+      </view>
+
+      <view class="section-heading management-heading">
+        <view class="section-title">厨房管理</view>
+        <view class="section-extra">食材与偏好</view>
+      </view>
+
+      <view class="management-grid">
+        <view class="management-entry pantry-management" bindtap="goToPantry">
+          <view class="management-icon">冰箱</view>
+          <view class="management-copy">
+            <view class="management-title">我的冰箱</view>
+            <view class="management-desc">{{selectedCount > 0 ? '当前有 ' + selectedCount + ' 种可用食材' : '添加食材，开始安排今晚菜单'}}</view>
+          </view>
+          <view class="management-arrow">›</view>
+        </view>
+        <view class="management-entry preference-management" bindtap="goToPreferences">
+          <view class="management-icon management-icon-quiet">偏好</view>
+          <view class="management-copy">
+            <view class="management-title">饮食偏好</view>
+            <view class="management-desc">口味、忌口与过敏原始终优先被尊重</view>
+          </view>
+          <view class="management-arrow">›</view>
         </view>
       </view>
 

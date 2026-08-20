@@ -1,12 +1,9 @@
 {
-  "navigationBarTitleText": "知味厨房",
-  "navigationBarBackgroundColor": "#F4EFE7",
+  "navigationBarTitleText": "有啥吃啥",
+  "navigationBarBackgroundColor": "#F4F7F3",
   "navigationBarTextStyle": "black",
   "navigationStyle": "custom",
   "usingComponents": {
-    "search-bar": "/components/search-bar/index",
-    "loading-state": "/components/loading-state/index",
-    "error-state": "/components/error-state/index",
-    "empty-state": "/components/empty-state/index"
+    "error-state": "/components/error-state/index"
   }
 }

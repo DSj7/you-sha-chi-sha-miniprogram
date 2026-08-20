@@ -304,7 +304,8 @@ function testPageComponentsAndEntries() {
   assert(recipeSource.includes('一键加入购物清单'))
   assert(recipeSource.includes('missing-ingredient-card'))
   assert(profileSource.includes('购物清单'))
-  assert(homeSource.includes('样食材待准备'))
+  assert(homeSource.includes('加入购物清单'))
+  assert(homeSource.includes('还缺 {{recipes[0].missingIngredients.length}} 样食材'))
   assert(fs.existsSync(path.join(root, 'miniprogram/components/shopping-item/index.ts')))
   assert(fs.existsSync(path.join(root, 'miniprogram/components/missing-ingredient-card/index.ts')))
 }

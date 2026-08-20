@@ -267,7 +267,8 @@ function testPagePathAndFlows() {
   }
 
   const homeWxml = fs.readFileSync(path.join(root, 'miniprogram/pages/index/index.wxml'), 'utf8')
-  assert(homeWxml.includes('冰箱里的温柔提醒'))
+  assert(homeWxml.includes('今晚优先处理'))
+  assert(homeWxml.includes('用临期食材推荐'))
 }
 
 Promise.resolve()
@@ -278,7 +279,7 @@ Promise.resolve()
   .then(testStorageFailureAndOfflineUse)
   .then(testPagePathAndFlows)
   .then(() => {
-    console.log('Pantry 测试通过：CRUD、临期规则、旧选择镜像、本地存储、离线降级、首页提醒、页面路径与推荐安全加权。')
+    console.log('Pantry 测试通过：CRUD、临期规则、旧选择镜像、本地存储、离线降级、首页临期优先、页面路径与推荐安全加权。')
   })
   .catch((error) => {
     console.error(error)

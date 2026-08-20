@@ -1,542 +1,240 @@
-import type { Ingredient } from '../../models/ingredient'
-import type { RecipeRecommendation } from '../../models/recommendation'
-import type { PantryItem } from '../../models/pantry'
-import {
-  getCommonIngredients,
-  getIngredientsByIds
-} from '../../services/ingredient.service'
-import {
-  getRecommendedRecipes,
-  getPopularRecipes,
-  searchRecipes
-} from '../../services/recipe.service'
-import { readPantryItems } from '../../services/pantry.service'
-import { readShoppingListItems } from '../../services/shopping-list.service'
-import {
-  clearSelectedIngredientIds,
-  readSelectedIngredientIds,
-  toggleIngredientSelection
-} from '../../stores/ingredient.store'
-import {
-  readBrowsingHistoryRecipeIds,
-  readUserProfile,
-  toRecommendationPreferences
-} from '../../stores/user.store'
-import { getExpiryInfo, sortByExpiryPriority } from '../../utils/expiry'
-
-interface HomeIngredientView {
-  id: string
-  name: string
-  icon: string
-  selected: boolean
+import type { Ingredient } from '../../models/ingredient';
+import type { PantryItem } from '../../models/pantry';
+import type { RecipeRecommendation } from '../../models/recommendation';
+import { mockRecipes } from '../../mock/recipes';
+import { getIngredientsByIds } from '../../services/ingredient.service';
+import { readPantryItems } from '../../services/pantry.service';
+import { addShoppingListStoreItems } from '../../stores/shopping-list.store';
+import { readBrowsingHistoryRecipeIds, readUserProfile } from '../../stores/user.store';
+import { getExpiryInfo, sortByExpiryPriority } from '../../utils/expiry';
+import { recommendRecipes } from '../../utils/recommend';
+const FALLBACK_IMAGE = '/assets/images/recipe-placeholder.png';
+const HOME_RECIPE_LIMIT = 3;
+type PantryStatus = 'loading' | 'ready' | 'error';
+interface MissingIngredientView {
+    id: string;
+    name: string;
+    amountText: string;
 }
-
-interface HomeRecipeView {
-  id: string
-  name: string
-  description: string
-  tag: string
-  timeText: string
-  difficultyText: string
-  scoreText: string
-  matchRateText: string
-  curatedText: string
-  reason: string
-  coverImage: string
+interface RecipeView {
+    id: string;
+    name: string;
+    timeText: string;
+    coverImage: string;
+    imageFallbackUsed: boolean;
+    imageHidden: boolean;
+    ownedIngredientCount: number;
+    requiredIngredientCount: number;
+    missingIngredients: MissingIngredientView[];
 }
-
-interface HomeExpiryReminderView {
-  id: string
-  name: string
-  label: string
-  note: string
+interface PriorityPantryView {
+    id: string;
+    name: string;
+    expiryLabel: string;
+    image: string;
 }
-
 interface HomePageData {
-  statusBarHeight: number
-  navBarHeight: number
-  capsuleReserveWidth: number
-  loading: boolean
-  errorMessage: string
-  emptyMessage: string
-  recipeStatus: 'initial' | 'loading' | 'success' | 'empty' | 'error'
-  recipeErrorMessage: string
-  recipeSectionTitle: string
-  query: string
-  selectedIngredientIds: string[]
-  selectedIngredientNames: string[]
-  selectedSummaryText: string
-  commonIngredients: HomeIngredientView[]
-  recipes: HomeRecipeView[]
-  recipeEmpty: boolean
-  hasSearched: boolean
-  expiryReminders: HomeExpiryReminderView[]
-  expiryReminderError: string
-  expiredPantryCount: number
-  shoppingPendingCount: number
-  shoppingReminderError: string
+    statusBarHeight: number;
+    navBarHeight: number;
+    capsuleReserveWidth: number;
+    loading: boolean;
+    pantryStatus: PantryStatus;
+    errorMessage: string;
+    pantryItemCount: number;
+    availableRecipeCount: number;
+    expiringPantryCount: number;
+    expiringIngredientIds: string[];
+    priorityPantryItems: PriorityPantryView[];
+    recipes: RecipeView[];
+    hasPrimaryRecipe: boolean;
+    primaryRecipeReady: boolean;
+    primaryRecommendationReason: string;
+    addingMissingIngredients: boolean;
 }
-
-interface LoadOptions {
-  silent?: boolean
-}
-
 interface IndexPageInstance {
-  data: HomePageData
-  setData(data: Partial<HomePageData>): void
-  loadHomeData(options?: LoadOptions): Promise<void>
-  refreshRecipes(): Promise<void>
-  onSearchTap(): Promise<void>
-  updateRecipeSection(selectedIngredientIds: string[], options?: { loading?: boolean }): Promise<HomeRecipeView[]>
-  goToFridgeScan(): void
-  goToAiRecommend(): void
-  goToIngredients(): void
-  goToPantry(): void
-  goToShoppingList(): void
-  goToHotRecipe(): void
+    data: HomePageData;
+    setData(data: Partial<HomePageData>): void;
+    loadHomeData(): Promise<void>;
 }
-
-const DEFAULT_RECIPE_COVER = '/assets/images/recipe-placeholder.png'
-const HOME_RECIPE_LIMIT = 6
-
-function getHomeLayoutMetrics(): Pick<HomePageData, 'statusBarHeight' | 'navBarHeight' | 'capsuleReserveWidth'> {
-  const systemInfo = wx.getSystemInfoSync()
-  const statusBarHeight = systemInfo.statusBarHeight || 0
-  const windowWidth = typeof (systemInfo as { windowWidth?: number }).windowWidth === 'number'
-    ? (systemInfo as { windowWidth: number }).windowWidth
-    : 375
-
-  let navBarHeight = 44
-  let capsuleReserveWidth = 112
-  const getMenuButtonRect = (wx as unknown as {
-    getMenuButtonBoundingClientRect?: () => {
-      top: number
-      left: number
-      height: number
-    }
-  }).getMenuButtonBoundingClientRect
-
-  if (typeof getMenuButtonRect === 'function') {
-    const menuRect = getMenuButtonRect()
-    const verticalGap = Math.max(menuRect.top - statusBarHeight, 4)
-
-    navBarHeight = menuRect.height + verticalGap * 2
-    capsuleReserveWidth = Math.max(windowWidth - menuRect.left + 12, 104)
-  }
-
-  return {
-    statusBarHeight,
-    navBarHeight,
-    capsuleReserveWidth
-  }
+function getHomeLayout(): Pick<HomePageData, 'statusBarHeight' | 'navBarHeight' | 'capsuleReserveWidth'> {
+    const windowInfo = (wx as unknown as {
+        getWindowInfo(): { statusBarHeight?: number; windowWidth?: number };
+    }).getWindowInfo();
+    const statusBarHeight = windowInfo.statusBarHeight || 0;
+    const getMenuButtonRect = (wx as unknown as {
+        getMenuButtonBoundingClientRect?: () => {
+            top: number;
+            left: number;
+            height: number;
+        };
+    }).getMenuButtonBoundingClientRect;
+    if (typeof getMenuButtonRect !== 'function')
+        return { statusBarHeight, navBarHeight: 44, capsuleReserveWidth: 112 };
+    const menuButtonRect = getMenuButtonRect();
+    const windowWidth = windowInfo.windowWidth || 375;
+    const verticalGap = Math.max(menuButtonRect.top - statusBarHeight, 4);
+    return { statusBarHeight, navBarHeight: menuButtonRect.height + verticalGap * 2, capsuleReserveWidth: Math.max(windowWidth - menuButtonRect.left + 12, 104) };
 }
-
-function toIngredientView(
-  ingredient: Ingredient,
-  selectedIngredientIds: string[]
-): HomeIngredientView {
-  return {
-    id: ingredient.id,
-    name: ingredient.name,
-    icon: ingredient.icon,
-    selected: selectedIngredientIds.includes(ingredient.id)
-  }
+function getDatasetId(event: {
+    currentTarget?: {
+        dataset?: {
+            id?: string;
+        };
+    };
+}): string {
+    return event.currentTarget?.dataset?.id || '';
 }
-
-function toRecipeView(item: RecipeRecommendation): HomeRecipeView {
-  const recipe = item.recipe
-  const primaryTag = recipe.tags[0] || '家常菜'
-  const hasSelected = item.matchedIngredientIds.length > 0 || item.matchRate > 0
-  const hasExpirySignal = item.signals?.some((signal) => signal.type === 'expiring-pantry') === true
-
-  return {
-    id: recipe.id,
-    name: recipe.name,
-    description: recipe.description,
-    tag: primaryTag,
-    timeText: `${recipe.timeMinutes} 分钟`,
-    difficultyText: recipe.difficulty === 'easy'
-      ? '简单'
-      : recipe.difficulty === 'hard'
-        ? '进阶'
-        : '中等',
-    scoreText: recipe.score.toFixed(1),
-    matchRateText: hasSelected ? `匹配 ${item.matchRate}%` : '热门',
-    curatedText: hasExpirySignal ? '优先食用' : hasSelected ? 'AI CURATED' : '今日灵感',
-    reason: item.reason || primaryTag,
-    coverImage: recipe.image || DEFAULT_RECIPE_COVER
-  }
+function toRecipeView(item: RecipeRecommendation, ingredientsById: Map<string, Ingredient>): RecipeView {
+    const recipe = item.recipe;
+    return {
+        id: recipe.id,
+        name: recipe.name,
+        timeText: `${recipe.timeMinutes} 分钟`,
+        coverImage: recipe.image || FALLBACK_IMAGE,
+        imageFallbackUsed: !recipe.image,
+        imageHidden: false,
+        ownedIngredientCount: Math.max(0, recipe.requiredIngredientIds.length - item.missingRequiredIngredientIds.length),
+        requiredIngredientCount: recipe.requiredIngredientIds.length,
+        missingIngredients: item.missingRequiredIngredientIds.map((id) => {
+            const ingredient = recipe.ingredients.find((entry) => entry.ingredientId === id);
+            return { id, name: ingredient?.name || ingredientsById.get(id)?.name || id, amountText: ingredient?.amount || '' };
+        })
+    };
 }
-
-function toExpiryReminderView(item: PantryItem): HomeExpiryReminderView {
-  const info = getExpiryInfo(item.expireDate)
-  return {
-    id: item.id,
-    name: item.name,
-    label: info.label,
-    note: info.reminder
-  }
+function getRecommendationReason(item: RecipeRecommendation, recipe: RecipeView): string {
+    const expiryReason = item.signals?.find((signal) => signal.type === 'expiring-pantry')?.reason;
+    if (expiryReason)
+        return expiryReason;
+    if (recipe.requiredIngredientCount > 0 && recipe.ownedIngredientCount === recipe.requiredIngredientCount)
+        return '所需主要食材已备齐，适合今晚直接开始做。';
+    if (item.matchRate > 0)
+        return `现有食材匹配度 ${item.matchRate}%，准备起来更省心。`;
+    if (item.recipe.timeMinutes <= 15)
+        return '制作时间较短，适合快速安排一餐。';
+    return item.reason || '根据当前冰箱食材推荐。';
 }
-
-function buildSelectedSummaryText(names: string[]): string {
-  if (names.length === 0) {
-    return '选择现有食材，私人主厨将为你搭配菜单'
-  }
-
-  return `已选 ${names.length} 种：${names.join('、')}`
+function getActivePantryItems(items: PantryItem[]): PantryItem[] {
+    return items.filter((item) => item.status === 'active' && item.quantity > 0);
 }
-
-function getEventValue(event: { detail?: { value?: string } }): string {
-  return event.detail && typeof event.detail.value === 'string'
-    ? event.detail.value
-    : ''
-}
-
-function getDatasetId(event: { currentTarget?: { dataset?: { id?: string } }, detail?: { recipeId?: string; ingredientId?: string } }): string {
-  if (event.detail && event.detail.recipeId) {
-    return event.detail.recipeId
-  }
-
-  if (event.detail && event.detail.ingredientId) {
-    return event.detail.ingredientId
-  }
-
-  return event.currentTarget && event.currentTarget.dataset && event.currentTarget.dataset.id
-    ? event.currentTarget.dataset.id
-    : ''
-}
-
 Page({
-  data: {
-    statusBarHeight: 0,
-    navBarHeight: 44,
-    capsuleReserveWidth: 112,
-    loading: true,
-    errorMessage: '',
-    emptyMessage: '请更换关键词，或先选择现有食材。',
-    recipeStatus: 'loading',
-    recipeErrorMessage: '',
-    recipeSectionTitle: '主厨推荐',
-    query: '',
-    selectedIngredientIds: [],
-    selectedIngredientNames: [],
-    selectedSummaryText: '选择现有食材，私人主厨将为你搭配菜单',
-    commonIngredients: [],
-    recipes: [],
-    recipeEmpty: false,
-    hasSearched: false,
-    expiryReminders: [],
-    expiryReminderError: '',
-    expiredPantryCount: 0,
-    shoppingPendingCount: 0,
-    shoppingReminderError: ''
-  },
-
-  onLoad(this: IndexPageInstance) {
-    this.setData(getHomeLayoutMetrics())
-    this.loadHomeData()
-  },
-
-  onShow(this: IndexPageInstance) {
-    if (this.data.commonIngredients.length > 0) {
-      this.loadHomeData({ silent: true })
+    data: {
+        statusBarHeight: 0, navBarHeight: 44, capsuleReserveWidth: 112, loading: true, pantryStatus: 'loading', errorMessage: '', pantryItemCount: 0, availableRecipeCount: 0, expiringPantryCount: 0, expiringIngredientIds: [], priorityPantryItems: [], recipes: [], hasPrimaryRecipe: false, primaryRecipeReady: false, primaryRecommendationReason: '', addingMissingIngredients: false
+    } as HomePageData,
+    onLoad(this: IndexPageInstance) {
+        this.setData(getHomeLayout());
+        this.loadHomeData();
+    },
+    onShow(this: IndexPageInstance) {
+        if (!this.data.loading)
+            return this.loadHomeData();
+    },
+    async loadHomeData(this: IndexPageInstance) {
+        this.setData({ loading: true, pantryStatus: 'loading', errorMessage: '' });
+        try {
+            const pantryResult = await readPantryItems();
+            if (!pantryResult.ok) {
+                this.setData({ loading: false, pantryStatus: 'error', errorMessage: pantryResult.message || '冰箱数据读取失败，请重试。', pantryItemCount: 0, availableRecipeCount: 0, expiringPantryCount: 0, expiringIngredientIds: [], priorityPantryItems: [], recipes: [], hasPrimaryRecipe: false, primaryRecipeReady: false, primaryRecommendationReason: '', addingMissingIngredients: false });
+                return;
+            }
+            const [profile, history] = await Promise.all([readUserProfile(), readBrowsingHistoryRecipeIds()]);
+            const activePantryItems = getActivePantryItems(pantryResult.data);
+            if (activePantryItems.length === 0) {
+                this.setData({ loading: false, pantryStatus: 'ready', errorMessage: '', pantryItemCount: 0, availableRecipeCount: 0, expiringPantryCount: 0, expiringIngredientIds: [], priorityPantryItems: [], recipes: [], hasPrimaryRecipe: false, primaryRecipeReady: false, primaryRecommendationReason: '', addingMissingIngredients: false });
+                return;
+            }
+            const pantryIngredientIds = Array.from(new Set(activePantryItems.map((item) => item.ingredientId)));
+            const expiringItems = sortByExpiryPriority(activePantryItems).filter((item) => ['today', 'tomorrow', 'three-days'].includes(getExpiryInfo(item.expireDate).level));
+            const ingredientsById = new Map((await getIngredientsByIds(pantryIngredientIds)).map((ingredient) => [ingredient.id, ingredient]));
+            const recommendations = recommendRecipes(mockRecipes, {
+                ingredientIds: pantryIngredientIds, pantryItems: activePantryItems, tasteTags: profile.tasteTags, dislikedIngredientIds: profile.dislikedIngredientIds, dislikedIngredients: profile.dislikedIngredients, allergenTags: profile.allergenTags, dietTypes: profile.dietTypes, maxTimeMinutes: profile.maxTimeMinutes, maxDifficulty: profile.maxDifficulty, availableTools: profile.availableTools, commonIngredientIds: profile.commonIngredientIds, recentRecipeIds: history
+            });
+            const availableRecipeCount = recommendations.filter((item) => item.missingRequiredIngredientIds.length === 0).length;
+            const primaryRecommendation = recommendations.find((item) => item.missingRequiredIngredientIds.length === 0) || recommendations[0];
+            const visibleRecommendations = primaryRecommendation
+                ? [primaryRecommendation, ...recommendations.filter((item) => item !== primaryRecommendation).slice(0, HOME_RECIPE_LIMIT - 1)]
+                : [];
+            const recipes = visibleRecommendations.map((item) => toRecipeView(item, ingredientsById));
+            const primaryRecipeReady = Boolean(primaryRecommendation && primaryRecommendation.missingRequiredIngredientIds.length === 0);
+            this.setData({
+                loading: false, pantryStatus: 'ready', errorMessage: '', pantryItemCount: activePantryItems.length, availableRecipeCount, expiringPantryCount: expiringItems.length, expiringIngredientIds: Array.from(new Set(expiringItems.map((item) => item.ingredientId))), priorityPantryItems: expiringItems.slice(0, 2).map((item) => ({ id: item.id, name: item.name, expiryLabel: getExpiryInfo(item.expireDate).label, image: ingredientsById.get(item.ingredientId)?.image || '' })), recipes, hasPrimaryRecipe: recipes.length > 0, primaryRecipeReady, primaryRecommendationReason: recipes[0] && visibleRecommendations[0] ? getRecommendationReason(visibleRecommendations[0], recipes[0]) : '', addingMissingIngredients: false
+            });
+        }
+        catch (_error) {
+            this.setData({ loading: false, pantryStatus: 'error', errorMessage: '冰箱数据读取失败，请重试。', pantryItemCount: 0, availableRecipeCount: 0, expiringPantryCount: 0, expiringIngredientIds: [], priorityPantryItems: [], recipes: [], hasPrimaryRecipe: false, primaryRecipeReady: false, primaryRecommendationReason: '', addingMissingIngredients: false });
+        }
+    },
+    onRetry(this: IndexPageInstance) { return this.loadHomeData(); },
+    goToIngredients() { wx.navigateTo({ url: '/pages/ingredients/index' }); },
+    goToPantry() { wx.navigateTo({ url: '/pages/pantry/index' }); },
+    goToFridgeScan() { wx.navigateTo({ url: '/pages/fridge-scan/index' }); },
+    goToExpiringRecommendations(this: IndexPageInstance) {
+        if (this.data.expiringIngredientIds.length > 0)
+            wx.navigateTo({ url: `/pages/recipe-list/index?source=expiring&ingredientIds=${encodeURIComponent(this.data.expiringIngredientIds.join(','))}` });
+    },
+    goToHotRecipe(this: IndexPageInstance) {
+        if (!this.data.primaryRecipeReady)
+            return;
+        const recipe = this.data.recipes[0];
+        if (recipe)
+            wx.navigateTo({ url: `/pages/recipe-detail/index?recipeId=${recipe.id}` });
+    },
+    async addPrimaryMissingIngredients(this: IndexPageInstance) {
+        if (this.data.primaryRecipeReady)
+            return;
+        const recipe = this.data.recipes[0];
+        if (!recipe || recipe.missingIngredients.length === 0 || this.data.addingMissingIngredients)
+            return;
+        this.setData({ addingMissingIngredients: true });
+        try {
+            const result = await addShoppingListStoreItems(recipe.missingIngredients.map((item) => ({ ingredientId: item.id, name: item.name, amountText: item.amountText || '适量', sourceRecipeId: recipe.id, sourceRecipeName: recipe.name })));
+            const title = result.ok ? result.data.addedCount > 0 ? '已加入购物清单' : '食材已在购物清单中' : result.message || '加入购物清单失败，请重试';
+            wx.showToast({ title, icon: result.ok && result.data.addedCount > 0 ? 'success' : 'none' });
+        }
+        catch (_error) {
+            wx.showToast({ title: '加入购物清单失败，请重试', icon: 'none' });
+        }
+        finally {
+            this.setData({ addingMissingIngredients: false });
+        }
+    },
+    onImageError(this: IndexPageInstance, event: {
+        currentTarget?: {
+            dataset?: {
+                id?: string;
+            };
+        };
+    }) {
+        const id = getDatasetId(event);
+        if (!id)
+            return;
+        this.setData({ recipes: this.data.recipes.map((item) => {
+                if (item.id !== id || item.imageHidden)
+                    return item;
+                if (item.imageFallbackUsed)
+                    return { ...item, imageHidden: true };
+                return { ...item, coverImage: FALLBACK_IMAGE, imageFallbackUsed: true };
+            }) });
+    },
+    onPriorityImageError(this: IndexPageInstance, event: {
+        currentTarget?: {
+            dataset?: {
+                id?: string;
+            };
+        };
+    }) {
+        const id = getDatasetId(event);
+        if (id)
+            this.setData({ priorityPantryItems: this.data.priorityPantryItems.map((item) => item.id === id ? { ...item, image: '' } : item) });
+    },
+    onRecipeTap(event: {
+        currentTarget?: {
+            dataset?: {
+                id?: string;
+            };
+        };
+    }) {
+        const id = getDatasetId(event);
+        if (id)
+            wx.navigateTo({ url: `/pages/recipe-detail/index?recipeId=${id}` });
     }
-  },
-
-  async loadHomeData(this: IndexPageInstance, options: LoadOptions = {}) {
-    try {
-      if (!options.silent) {
-        this.setData({
-          loading: true,
-          errorMessage: ''
-        })
-      }
-
-      const selectedIngredientIds = await readSelectedIngredientIds()
-      const pantryResult = await readPantryItems()
-      const shoppingListResult = await readShoppingListItems()
-      const commonIngredients = await getCommonIngredients(10)
-      const selectedIngredients = await getIngredientsByIds(selectedIngredientIds)
-      const selectedIngredientNames = selectedIngredients.map((ingredient) => ingredient.name)
-      const recipeViews = await this.updateRecipeSection(selectedIngredientIds, {
-        loading: !options.silent
-      })
-      const pantryItems = pantryResult.ok ? pantryResult.data : []
-      const expiryReminders = sortByExpiryPriority(pantryItems)
-        .filter((item) => {
-          const level = getExpiryInfo(item.expireDate).level
-          return level === 'today' || level === 'tomorrow' || level === 'three-days'
-        })
-        .slice(0, 3)
-        .map(toExpiryReminderView)
-
-      this.setData({
-        loading: false,
-        errorMessage: '',
-        selectedIngredientIds,
-        selectedIngredientNames,
-        selectedSummaryText: buildSelectedSummaryText(selectedIngredientNames),
-        commonIngredients: commonIngredients.map((ingredient) => toIngredientView(ingredient, selectedIngredientIds)),
-        emptyMessage: this.data.query.trim()
-          ? '未找到相关菜谱，请更换菜名或食材。'
-          : selectedIngredientIds.length > 0
-            ? '可以减少一种食材，或查看主厨推荐。'
-            : '主厨推荐暂未准备好，请稍后再试。',
-        recipeEmpty: recipeViews.length === 0,
-        expiryReminders,
-        expiryReminderError: pantryResult.ok ? '' : pantryResult.message,
-        expiredPantryCount: pantryItems.filter((item) => getExpiryInfo(item.expireDate).level === 'expired').length,
-        shoppingPendingCount: shoppingListResult.ok ? shoppingListResult.data.filter((item) => !item.checked).length : 0,
-        shoppingReminderError: shoppingListResult.ok ? '' : shoppingListResult.message
-      })
-    } catch (_error) {
-      this.setData({
-        loading: false,
-        errorMessage: '首页数据读取失败，请重试。'
-      })
-    }
-  },
-
-  async refreshRecipes(this: IndexPageInstance) {
-    const selectedIngredientIds = await readSelectedIngredientIds()
-    const selectedIngredients = await getIngredientsByIds(selectedIngredientIds)
-    const selectedIngredientNames = selectedIngredients.map((ingredient) => ingredient.name)
-
-    const commonIngredients = this.data.commonIngredients.map((ingredient) => ({
-      ...ingredient,
-      selected: selectedIngredientIds.includes(ingredient.id)
-    }))
-
-    const recipeViews = await this.updateRecipeSection(selectedIngredientIds)
-
-    this.setData({
-      selectedIngredientIds,
-      selectedIngredientNames,
-      selectedSummaryText: buildSelectedSummaryText(selectedIngredientNames),
-      commonIngredients,
-      recipeEmpty: recipeViews.length === 0
-    })
-  },
-
-  async updateRecipeSection(this: IndexPageInstance, selectedIngredientIds: string[], options: { loading?: boolean } = {}) {
-    if (options.loading !== false) {
-      this.setData({
-        recipes: [],
-        recipeEmpty: false,
-        recipeStatus: 'loading',
-        recipeErrorMessage: '',
-        recipeSectionTitle: selectedIngredientIds.length > 0 ? 'AI 推荐' : '主厨推荐'
-      })
-    }
-
-    try {
-      const query = this.data.query.trim()
-      const [profile, recentRecipeIds] = await Promise.all([
-        readUserProfile(),
-        readBrowsingHistoryRecipeIds()
-      ])
-      const preference = toRecommendationPreferences(profile, recentRecipeIds)
-      const recommendations = query
-        ? await searchRecipes(query, selectedIngredientIds, HOME_RECIPE_LIMIT, preference)
-        : selectedIngredientIds.length > 0
-          ? await getRecommendedRecipes(selectedIngredientIds, preference).then((items) => items.slice(0, HOME_RECIPE_LIMIT))
-          : await getPopularRecipes(HOME_RECIPE_LIMIT, preference)
-      const recipeViews = recommendations.slice(0, HOME_RECIPE_LIMIT).map(toRecipeView)
-      const hasSelection = selectedIngredientIds.length > 0
-
-      this.setData({
-        recipes: recipeViews,
-        recipeEmpty: recipeViews.length === 0,
-        recipeStatus: recipeViews.length > 0
-          ? hasSelection ? 'success' : 'initial'
-          : 'empty',
-        recipeErrorMessage: '',
-        recipeSectionTitle: hasSelection ? 'AI 推荐' : '主厨推荐',
-        emptyMessage: hasSelection
-          ? '可以减少一种食材，或查看主厨推荐。'
-          : '主厨推荐暂未准备好，请稍后再试。'
-      })
-
-      return recipeViews
-    } catch (_error) {
-      this.setData({
-        recipes: [],
-        recipeEmpty: true,
-        recipeStatus: 'error',
-        recipeErrorMessage: '推荐结果加载失败，请重试。',
-        recipeSectionTitle: selectedIngredientIds.length > 0 ? 'AI 推荐' : '主厨推荐'
-      })
-
-      return []
-    }
-  },
-
-  onSearchInput(this: IndexPageInstance, event: { detail?: { value?: string } }) {
-    this.setData({
-      query: getEventValue(event)
-    })
-  },
-
-  async onSearchTap(this: IndexPageInstance) {
-    try {
-      this.setData({
-        loading: true,
-        errorMessage: '',
-        hasSearched: this.data.query.trim().length > 0
-      })
-      await this.refreshRecipes()
-      this.setData({ loading: false })
-    } catch (_error) {
-      this.setData({
-        loading: false,
-        errorMessage: '搜索失败，请重试。'
-      })
-    }
-  },
-
-  onSearchConfirm(this: IndexPageInstance, event: { detail?: { value?: string } }) {
-    this.setData({
-      query: getEventValue(event)
-    })
-    this.onSearchTap()
-  },
-
-  async onClearSearch(this: IndexPageInstance) {
-    this.setData({
-      query: '',
-      hasSearched: false,
-      loading: true,
-      errorMessage: ''
-    })
-
-    await this.refreshRecipes()
-    this.setData({ loading: false })
-  },
-
-  async onCommonIngredientTap(this: IndexPageInstance, event: { currentTarget?: { dataset?: { id?: string } }, detail?: { ingredientId?: string } }) {
-    const ingredientId = getDatasetId(event)
-    if (!ingredientId) {
-      return
-    }
-
-    try {
-      if (this.data.recipeStatus === 'loading') {
-        return
-      }
-
-      await toggleIngredientSelection(ingredientId)
-      await this.refreshRecipes()
-    } catch (_error) {
-      wx.showToast({
-        title: '选择失败，请重试',
-        icon: 'none'
-      })
-    }
-  },
-
-  onRetry(this: IndexPageInstance) {
-    this.loadHomeData()
-  },
-
-  async onShowPopular(this: IndexPageInstance) {
-    if (this.data.recipeStatus === 'loading') {
-      return
-    }
-
-    await clearSelectedIngredientIds()
-    this.setData({
-      query: '',
-      hasSearched: false
-    })
-    await this.refreshRecipes()
-  },
-
-  async onClearSelected(this: IndexPageInstance) {
-    if (this.data.selectedIngredientIds.length === 0 || this.data.recipeStatus === 'loading') {
-      return
-    }
-
-    await clearSelectedIngredientIds()
-    await this.refreshRecipes()
-  },
-
-  goToIngredients() {
-    wx.navigateTo({
-      url: '/pages/ingredients/index'
-    })
-  },
-
-  goToPantry() {
-    wx.navigateTo({
-      url: '/pages/pantry/index'
-    })
-  },
-
-  goToShoppingList() {
-    wx.navigateTo({
-      url: '/pages/shopping-list/index'
-    })
-  },
-
-  goToFridgeScan() {
-    wx.navigateTo({
-      url: '/pages/fridge-scan/index'
-    })
-  },
-
-  goToAiRecommend() {
-    wx.navigateTo({
-      url: '/pages/ai-recommend/index'
-    })
-  },
-
-  goToHotRecipe(this: IndexPageInstance) {
-    const firstRecipe = this.data.recipes[0]
-
-    if (!firstRecipe) {
-      wx.showToast({
-        title: '暂无主厨推荐',
-        icon: 'none'
-      })
-      return
-    }
-
-    wx.navigateTo({
-      url: `/pages/recipe-detail/index?recipeId=${firstRecipe.id}`
-    })
-  },
-
-  onFeatureTap(this: IndexPageInstance, event: { detail?: { action?: string } }) {
-    const action = event.detail && event.detail.action ? event.detail.action : ''
-
-    if (action === 'ingredients') {
-      this.goToIngredients()
-      return
-    }
-
-    if (action === 'fridge-scan') {
-      this.goToFridgeScan()
-      return
-    }
-
-    if (action === 'ai-recommend') {
-      this.goToAiRecommend()
-      return
-    }
-
-    if (action === 'hot-recipe') {
-      this.goToHotRecipe()
-    }
-  },
-
-  onRecipeTap(event: { currentTarget?: { dataset?: { id?: string } }, detail?: { recipeId?: string } }) {
-    const recipeId = getDatasetId(event)
-    if (!recipeId) {
-      return
-    }
-
-    wx.navigateTo({
-      url: `/pages/recipe-detail/index?recipeId=${recipeId}`
-    })
-  }
-})
+});

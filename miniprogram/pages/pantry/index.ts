@@ -12,6 +12,7 @@ import { getExpiryInfo, sortByExpiryPriority, type ExpiryLevel } from '../../uti
 
 type SortMode = 'expiry' | 'category' | 'added'
 type ExpiryFilter = 'all' | 'today' | 'tomorrow' | 'three-days'
+type PantryEmptyState = 'none' | 'inventory' | 'search' | 'today' | 'tomorrow' | 'three-days' | 'category'
 
 interface PantryItemView {
   id: string
@@ -39,7 +40,7 @@ interface PantryPageData {
   saving: boolean
   errorMessage: string
   empty: boolean
-  searchEmpty: boolean
+  emptyState: PantryEmptyState
   count: number
   query: string
   items: PantryItemView[]
@@ -157,7 +158,7 @@ Page({
     saving: false,
     errorMessage: '',
     empty: false,
-    searchEmpty: false,
+    emptyState: 'none' as PantryEmptyState,
     count: 0,
     query: '',
     items: [],
@@ -198,7 +199,7 @@ Page({
         loading: false,
         errorMessage: result.message,
         empty: false,
-        searchEmpty: false,
+        emptyState: 'none',
         count: 0,
         items: []
       })
@@ -230,10 +231,21 @@ Page({
     }
 
     const levels = this.rawItems.map((item) => getExpiryInfo(item.expireDate))
+    const hasInventory = this.rawItems.length > 0
+    const emptyState: PantryEmptyState = !hasInventory
+      ? 'inventory'
+      : sorted.length > 0
+        ? 'none'
+        : query
+          ? 'search'
+          : this.data.expiryFilter === 'all'
+            ? 'category'
+            : this.data.expiryFilter
+
     this.setData({
       items: sorted.map(toItemView),
-      empty: this.rawItems.length === 0,
-      searchEmpty: this.rawItems.length > 0 && sorted.length === 0,
+      empty: !hasInventory,
+      emptyState,
       count: this.rawItems.length,
       todayCount: levels.filter((info) => info.level === 'today').length,
       tomorrowCount: levels.filter((info) => info.level === 'tomorrow').length,
@@ -250,6 +262,11 @@ Page({
     this.renderItems()
   },
 
+  onClearSearch(this: PantryPageInstance) {
+    this.setData({ query: '' })
+    this.renderItems()
+  },
+
   onSortTap(this: PantryPageInstance, event: { currentTarget?: { dataset?: { value?: string } } }) {
     const value = datasetValue(event, 'value') as SortMode
     if (!SORT_OPTIONS.some((option) => option.value === value)) return
@@ -261,6 +278,14 @@ Page({
     const value = datasetValue(event, 'value') as ExpiryFilter
     if (!EXPIRY_FILTERS.some((option) => option.value === value)) return
     this.setData({ expiryFilter: value, expiryFilters: activeOptions(EXPIRY_FILTERS, value) })
+    this.renderItems()
+  },
+
+  onClearExpiryFilter(this: PantryPageInstance) {
+    this.setData({
+      expiryFilter: 'all',
+      expiryFilters: activeOptions(EXPIRY_FILTERS, 'all')
+    })
     this.renderItems()
   },
 

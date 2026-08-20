@@ -30,13 +30,19 @@ App<AppGlobalData>({
   onLaunch() {
     initCloudRuntime()
 
-    const systemInfo = wx.getSystemInfoSync()
-    const windowHeight = systemInfo.windowHeight || 0
-    const safeAreaBottom = systemInfo.safeArea
-      ? Math.max(windowHeight - systemInfo.safeArea.bottom, 0)
+    const windowInfo = (wx as unknown as {
+      getWindowInfo(): {
+        windowHeight?: number
+        statusBarHeight?: number
+        safeArea?: { bottom: number }
+      }
+    }).getWindowInfo()
+    const windowHeight = windowInfo.windowHeight || 0
+    const safeAreaBottom = windowInfo.safeArea
+      ? Math.max(windowHeight - windowInfo.safeArea.bottom, 0)
       : 0
 
-    this.globalData.statusBarHeight = systemInfo.statusBarHeight || 0
+    this.globalData.statusBarHeight = windowInfo.statusBarHeight || 0
     this.globalData.safeAreaBottom = safeAreaBottom
   }
 })
