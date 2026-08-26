@@ -22,7 +22,7 @@ declare namespace wx {
     bottom: number
   }
 
-  interface SystemInfo {
+  interface WindowInfo {
     windowHeight?: number
     windowWidth?: number
     statusBarHeight?: number
@@ -42,7 +42,7 @@ declare namespace wx {
     thumbTempFilePath?: string
   }
 
-  function getSystemInfoSync(): SystemInfo
+  function getWindowInfo(): WindowInfo
   function getStorageSync<T = unknown>(key: string): T | ''
   function getStorageInfoSync(): { keys: string[]; currentSize?: number; limitSize?: number }
   function setStorageSync<T = unknown>(key: string, value: T): void

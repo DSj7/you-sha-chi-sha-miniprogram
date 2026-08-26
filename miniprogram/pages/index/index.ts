@@ -7,6 +7,7 @@ import { readPantryItems } from '../../services/pantry.service';
 import { addShoppingListStoreItems } from '../../stores/shopping-list.store';
 import { readBrowsingHistoryRecipeIds, readUserProfile } from '../../stores/user.store';
 import { getExpiryInfo, sortByExpiryPriority } from '../../utils/expiry';
+import { getRecipeThumbnail } from '../../utils/recipe-image';
 import { recommendRecipes } from '../../utils/recommend';
 const FALLBACK_IMAGE = '/assets/images/recipe-placeholder.png';
 const HOME_RECIPE_LIMIT = 3;
@@ -90,8 +91,8 @@ function toRecipeView(item: RecipeRecommendation, ingredientsById: Map<string, I
         id: recipe.id,
         name: recipe.name,
         timeText: `${recipe.timeMinutes} 分钟`,
-        coverImage: recipe.image || FALLBACK_IMAGE,
-        imageFallbackUsed: !recipe.image,
+        coverImage: getRecipeThumbnail(recipe.id),
+        imageFallbackUsed: false,
         imageHidden: false,
         ownedIngredientCount: Math.max(0, recipe.requiredIngredientIds.length - item.missingRequiredIngredientIds.length),
         requiredIngredientCount: recipe.requiredIngredientIds.length,
@@ -156,7 +157,7 @@ Page({
             const recipes = visibleRecommendations.map((item) => toRecipeView(item, ingredientsById));
             const primaryRecipeReady = Boolean(primaryRecommendation && primaryRecommendation.missingRequiredIngredientIds.length === 0);
             this.setData({
-                loading: false, pantryStatus: 'ready', errorMessage: '', pantryItemCount: activePantryItems.length, availableRecipeCount, expiringPantryCount: expiringItems.length, expiringIngredientIds: Array.from(new Set(expiringItems.map((item) => item.ingredientId))), priorityPantryItems: expiringItems.slice(0, 2).map((item) => ({ id: item.id, name: item.name, expiryLabel: getExpiryInfo(item.expireDate).label, image: ingredientsById.get(item.ingredientId)?.image || '' })), recipes, hasPrimaryRecipe: recipes.length > 0, primaryRecipeReady, primaryRecommendationReason: recipes[0] && visibleRecommendations[0] ? getRecommendationReason(visibleRecommendations[0], recipes[0]) : '', addingMissingIngredients: false
+                loading: false, pantryStatus: 'ready', errorMessage: '', pantryItemCount: activePantryItems.length, availableRecipeCount, expiringPantryCount: expiringItems.length, expiringIngredientIds: Array.from(new Set(expiringItems.map((item) => item.ingredientId))), priorityPantryItems: expiringItems.slice(0, 2).map((item) => ({ id: item.id, name: item.name, expiryLabel: getExpiryInfo(item.expireDate).label, image: '' })), recipes, hasPrimaryRecipe: recipes.length > 0, primaryRecipeReady, primaryRecommendationReason: recipes[0] && visibleRecommendations[0] ? getRecommendationReason(visibleRecommendations[0], recipes[0]) : '', addingMissingIngredients: false
             });
         }
         catch (_error) {
@@ -164,19 +165,19 @@ Page({
         }
     },
     onRetry(this: IndexPageInstance) { return this.loadHomeData(); },
-    goToIngredients() { wx.navigateTo({ url: '/pages/ingredients/index' }); },
-    goToPantry() { wx.navigateTo({ url: '/pages/pantry/index' }); },
-    goToFridgeScan() { wx.navigateTo({ url: '/pages/fridge-scan/index' }); },
+    goToIngredients() { wx.navigateTo({ url: '/packages/food/pages/ingredients/index' }); },
+    goToPantry() { wx.navigateTo({ url: '/packages/food/pages/pantry/index' }); },
+    goToFridgeScan() { wx.navigateTo({ url: '/packages/food/pages/fridge-scan/index' }); },
     goToExpiringRecommendations(this: IndexPageInstance) {
         if (this.data.expiringIngredientIds.length > 0)
-            wx.navigateTo({ url: `/pages/recipe-list/index?source=expiring&ingredientIds=${encodeURIComponent(this.data.expiringIngredientIds.join(','))}` });
+            wx.navigateTo({ url: `/packages/recipes/pages/recipe-list/index?source=expiring&ingredientIds=${encodeURIComponent(this.data.expiringIngredientIds.join(','))}` });
     },
     goToHotRecipe(this: IndexPageInstance) {
         if (!this.data.primaryRecipeReady)
             return;
         const recipe = this.data.recipes[0];
         if (recipe)
-            wx.navigateTo({ url: `/pages/recipe-detail/index?recipeId=${recipe.id}` });
+            wx.navigateTo({ url: `/packages/recipes/pages/recipe-detail/index?recipeId=${recipe.id}` });
     },
     async addPrimaryMissingIngredients(this: IndexPageInstance) {
         if (this.data.primaryRecipeReady)
@@ -235,6 +236,6 @@ Page({
     }) {
         const id = getDatasetId(event);
         if (id)
-            wx.navigateTo({ url: `/pages/recipe-detail/index?recipeId=${id}` });
+            wx.navigateTo({ url: `/packages/recipes/pages/recipe-detail/index?recipeId=${id}` });
     }
 });

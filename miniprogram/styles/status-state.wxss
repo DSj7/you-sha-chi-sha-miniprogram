@@ -38,7 +38,7 @@
   content: '';
 }
 
-.state-ornament text {
+.state-ornament-mark {
   width: 8rpx;
   height: 8rpx;
   border: 2rpx solid var(--md-gold);

@@ -1,20 +1,26 @@
 {
   "pages": [
     "pages/index/index",
-    "pages/ingredients/index",
-    "pages/fridge-scan/index",
-    "pages/ai-recommend/index",
-    "pages/generated-recipe/index",
-    "pages/ai-chat/index",
-    "pages/recipe-list/index",
-    "pages/recipe-detail/index",
-    "pages/cooking-mode/index",
     "pages/ranking/index",
-    "pages/favorites/index",
-    "pages/history/index",
-    "pages/pantry/index",
-    "pages/shopping-list/index",
     "pages/profile/index"
+  ],
+  "subPackages": [
+    {
+      "root": "packages/food",
+      "pages": ["pages/ingredients/index", "pages/pantry/index", "pages/fridge-scan/index"]
+    },
+    {
+      "root": "packages/recipes",
+      "pages": ["pages/recipe-list/index", "pages/recipe-detail/index", "pages/cooking-mode/index"]
+    },
+    {
+      "root": "packages/ai",
+      "pages": ["pages/ai-recommend/index", "pages/ai-chat/index", "pages/generated-recipe/index"]
+    },
+    {
+      "root": "packages/account",
+      "pages": ["pages/favorites/index", "pages/history/index", "pages/shopping-list/index"]
+    }
   ],
   "window": {
     "navigationBarTitleText": "知味厨房",

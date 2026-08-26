@@ -12,21 +12,21 @@
   <view class="timer-actions">
     <button
       wx:if="{{normalizedStatus === 'idle'}}"
-      class="timer-button timer-button--primary"
+      class="timer-button timer-button--primary {{disabled ? 'timer-button--disabled' : ''}}"
       disabled="{{disabled}}"
       bindtap="onStart"
       aria-label="开始计时"
     >开始计时</button>
     <button
       wx:elif="{{normalizedStatus === 'running'}}"
-      class="timer-button timer-button--primary"
+      class="timer-button timer-button--primary {{disabled ? 'timer-button--disabled' : ''}}"
       disabled="{{disabled}}"
       bindtap="onPause"
       aria-label="暂停计时"
     >暂停</button>
     <button
       wx:elif="{{normalizedStatus === 'paused'}}"
-      class="timer-button timer-button--primary"
+      class="timer-button timer-button--primary {{disabled ? 'timer-button--disabled' : ''}}"
       disabled="{{disabled}}"
       bindtap="onResume"
       aria-label="继续计时"
@@ -35,7 +35,7 @@
 
     <button
       wx:if="{{normalizedStatus !== 'idle'}}"
-      class="timer-button timer-button--secondary"
+      class="timer-button timer-button--secondary {{disabled ? 'timer-button--disabled' : ''}}"
       disabled="{{disabled}}"
       bindtap="onReset"
       aria-label="重置计时"

@@ -12,7 +12,7 @@ type IngredientInput = Omit<Ingredient, 'image' | 'searchableText'> & {
 function createIngredient(input: IngredientInput): Ingredient {
   return {
     ...input,
-    image: input.image || `/assets/ingredients/${input.id}.png`,
+    image: input.image || '/assets/images/recipe-placeholder.png',
     searchableText: [input.name, ...input.aliases, input.id].join(' ').toLowerCase()
   }
 }
@@ -222,7 +222,7 @@ export const mockIngredients: Ingredient[] = [
   item('ing_firm_tofu', '老豆腐', 'soy', '◻️', { aliases: ['北豆腐'], allergenTags: ['soy'] }),
   item('ing_soy_sprout', '黄豆芽', 'soy', '🌱', { aliases: ['豆芽'], allergenTags: ['soy'] }),
   item('ing_soybean', '黄豆', 'soy', '🫘', { aliases: ['大豆'], allergenTags: ['soy'] }),
-  item('ing_unsweetened_soy_milk', '无糖豆浆', 'soy', '🥛', { aliases: ['豆浆'], allergenTags: ['soy'] }),
+  item('ing_unsweetened_soy_milk', '无糖豆浆', 'soy', '🥛', { aliases: ['豆浆', '无糖豆奶'], allergenTags: ['soy'] }),
   item('ing_qianye_tofu', '千页豆腐', 'soy', '◻️', { aliases: ['千叶豆腐'], allergenTags: ['soy'] }),
 
   item('ing_flour', '面粉', 'grain', '🌾', { aliases: ['小麦粉'], allergenTags: ['gluten'] }),

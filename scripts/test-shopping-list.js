@@ -288,11 +288,11 @@ async function testMovePreservesExistingExpiryWithoutNewDate() {
 function testPageComponentsAndEntries() {
   const root = path.resolve(__dirname, '..')
   const appJson = JSON.parse(fs.readFileSync(path.join(root, 'miniprogram/app.json'), 'utf8'))
-  assert(appJson.pages.includes('pages/shopping-list/index'))
-  const pageTs = fs.readFileSync(path.join(root, 'miniprogram/pages/shopping-list/index.ts'), 'utf8')
-  const pageWxml = fs.readFileSync(path.join(root, 'miniprogram/pages/shopping-list/index.wxml'), 'utf8')
-  const recipeSource = fs.readFileSync(path.join(root, 'miniprogram/pages/recipe-detail/index.ts'), 'utf8')
-    + fs.readFileSync(path.join(root, 'miniprogram/pages/recipe-detail/index.wxml'), 'utf8')
+  assert(appJson.subPackages.some((pkg) => pkg.root === 'packages/account' && pkg.pages.includes('pages/shopping-list/index')))
+  const pageTs = fs.readFileSync(path.join(root, 'miniprogram/packages/account/pages/shopping-list/index.ts'), 'utf8')
+  const pageWxml = fs.readFileSync(path.join(root, 'miniprogram/packages/account/pages/shopping-list/index.wxml'), 'utf8')
+  const recipeSource = fs.readFileSync(path.join(root, 'miniprogram/packages/recipes/pages/recipe-detail/index.ts'), 'utf8')
+    + fs.readFileSync(path.join(root, 'miniprogram/packages/recipes/pages/recipe-detail/index.wxml'), 'utf8')
   const profileSource = fs.readFileSync(path.join(root, 'miniprogram/pages/profile/index.wxml'), 'utf8')
   const homeSource = fs.readFileSync(path.join(root, 'miniprogram/pages/index/index.wxml'), 'utf8')
   for (const marker of ['toggleShoppingListStoreItem', 'deleteShoppingListStoreItem', 'clearCompletedShoppingListStoreItems', 'moveCheckedShoppingStoreItemsToPantry']) {

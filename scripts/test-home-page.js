@@ -22,6 +22,7 @@ function createHarness(options = {}) {
     if (request.endsWith('/stores/user.store')) return { readUserProfile: async () => ({ tasteTags: [], dislikedIngredientIds: [], dislikedIngredients: [], allergenTags: [], dietTypes: [], commonIngredientIds: [] }), readBrowsingHistoryRecipeIds: async () => [] }
     if (request.endsWith('/stores/shopping-list.store')) return { addShoppingListStoreItems: async (items) => { calls.shopping.push(items); return dependencies.shoppingResult } }
     if (request.endsWith('/utils/recommend')) return { recommendRecipes: () => dependencies.recommendations }
+    if (request.endsWith('/utils/recipe-image')) return { getRecipeThumbnail: (id) => `/assets/recipe-thumbs/${id}.jpg` }
     if (request.endsWith('/utils/expiry')) return { getExpiryInfo: dependencies.expiry, sortByExpiryPriority: (items) => [...items].sort((a, b) => a.expireDate.localeCompare(b.expireDate)) }
     throw new Error(`Unexpected module request: ${request}`)
   }
@@ -47,7 +48,7 @@ async function testEmptyPantry() {
   page.goToHotRecipe.call(page)
   assert.deepEqual(calls.navigations, [])
   page.goToIngredients.call(page)
-  assert.deepEqual(calls.navigations, ['/pages/ingredients/index'])
+  assert.deepEqual(calls.navigations, ['/packages/food/pages/ingredients/index'])
 }
 
 async function testAvailableCountAndNormalPantry() {
@@ -70,7 +71,7 @@ async function testExpiryAndRoutes() {
   assert.deepEqual(Array.from(page.data.expiringIngredientIds), ['ing_a'])
   page.goToPantry.call(page); page.goToFridgeScan.call(page); page.goToIngredients.call(page); page.goToHotRecipe.call(page)
   page.onRecipeTap.call(page, { currentTarget: { dataset: { id: 'r2' } } }); page.goToExpiringRecommendations.call(page)
-  assert.deepEqual(calls.navigations, ['/pages/pantry/index', '/pages/fridge-scan/index', '/pages/ingredients/index', '/pages/recipe-detail/index?recipeId=r1', '/pages/recipe-detail/index?recipeId=r2', '/pages/recipe-list/index?source=expiring&ingredientIds=ing_a'])
+  assert.deepEqual(calls.navigations, ['/packages/food/pages/pantry/index', '/packages/food/pages/fridge-scan/index', '/packages/food/pages/ingredients/index', '/packages/recipes/pages/recipe-detail/index?recipeId=r1', '/packages/recipes/pages/recipe-detail/index?recipeId=r2', '/packages/recipes/pages/recipe-list/index?source=expiring&ingredientIds=ing_a'])
 }
 
 async function testPantryFailureAndRetry() {

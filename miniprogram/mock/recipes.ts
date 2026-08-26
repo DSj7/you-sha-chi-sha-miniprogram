@@ -42,7 +42,7 @@ function createRecipe(input: RecipeInput): Recipe {
 
   return {
     ...input,
-    image: input.image || `/assets/recipes/${input.id}.jpg`,
+    image: input.image || '/assets/images/recipe-placeholder.png',
     ingredientIds,
     mainIngredientIds: input.mainIngredientIds || input.requiredIngredientIds,
     cookTime: input.cookTime || input.timeMinutes,

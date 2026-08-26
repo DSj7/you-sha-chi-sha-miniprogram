@@ -92,7 +92,7 @@ function installPantryPage() {
   let definition
   const previousPage = global.Page
   global.Page = (page) => { definition = page }
-  const pagePath = path.join(root, 'miniprogram/pages/pantry/index.ts')
+  const pagePath = path.join(root, 'miniprogram/packages/food/pages/pantry/index.ts')
   delete require.cache[require.resolve(pagePath)]
   require(pagePath)
   global.Page = previousPage
@@ -154,8 +154,8 @@ function testPantryBehavior() {
 }
 
 function testPantryMarkupContract() {
-  const tsSource = read('miniprogram/pages/pantry/index.ts')
-  const wxml = read('miniprogram/pages/pantry/index.wxml')
+  const tsSource = read('miniprogram/packages/food/pages/pantry/index.ts')
+  const wxml = read('miniprogram/packages/food/pages/pantry/index.wxml')
   const expected = [
     ['inventory', '冰箱里还没有食材', '添加食材', 'openAddForm'],
     ['search', '没有找到相关食材', '清除搜索', 'onClearSearch'],

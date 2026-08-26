@@ -105,7 +105,7 @@ Page({
   },
 
   goToIngredients() {
-    wx.navigateTo({ url: '/pages/ingredients/index' })
+    wx.navigateTo({ url: '/packages/food/pages/ingredients/index' })
   },
 
   goHome() {
@@ -120,7 +120,7 @@ Page({
     }
 
     wx.navigateTo({
-      url: `/pages/recipe-detail/index?recipeId=${recipeId}`
+      url: `/packages/recipes/pages/recipe-detail/index?recipeId=${recipeId}`
     })
   }
 })

@@ -25,7 +25,7 @@
     ></textarea>
 
     <button
-      class="feedback-submit"
+      class="feedback-submit {{!canSubmit || submitting ? 'feedback-submit--disabled' : ''}}"
       disabled="{{!canSubmit || submitting}}"
       loading="{{submitting}}"
       bindtap="onSubmit"

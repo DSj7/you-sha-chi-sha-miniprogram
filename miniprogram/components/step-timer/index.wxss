@@ -106,7 +106,7 @@
   line-height: 82rpx;
 }
 
-.timer-button[disabled] {
+.timer-button--disabled {
   box-shadow: none;
   opacity: .46;
 }

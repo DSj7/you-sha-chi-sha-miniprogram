@@ -54,14 +54,14 @@ userStore.recordRecipeHistory = async () => {}
 recipeService.getRecipeAvailability = async () => recommendation
 
 global.wx = {
-  getSystemInfoSync: () => ({ statusBarHeight: 44, windowWidth: 375 }),
+  getWindowInfo: () => ({ statusBarHeight: 44, windowWidth: 375 }),
   getMenuButtonBoundingClientRect: () => ({ top: 52, left: 280, height: 32 }),
   showToast: () => {}
 }
 
 let pageDefinition
 global.Page = (definition) => { pageDefinition = definition }
-require('../miniprogram/pages/recipe-detail/index.ts')
+require('../miniprogram/packages/recipes/pages/recipe-detail/index.ts')
 
 function createPage() {
   return {
@@ -83,7 +83,7 @@ async function testDetailDataAndConsistency() {
 }
 
 function testDetailMarkup() {
-  const wxml = fs.readFileSync(path.join(root, 'miniprogram/pages/recipe-detail/index.wxml'), 'utf8')
+  const wxml = fs.readFileSync(path.join(root, 'miniprogram/packages/recipes/pages/recipe-detail/index.wxml'), 'utf8')
   for (const text of ['已有食材', '仍需准备', '调味料', '可替代食材', '主厨建议', '缺少', '可替代', '影响']) {
     assert(wxml.includes(text), `详情页缺少 ${text}`)
   }

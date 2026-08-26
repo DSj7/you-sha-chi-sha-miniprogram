@@ -98,7 +98,7 @@
   font-weight: 600;
 }
 
-.feedback-submit[disabled] {
+.feedback-submit--disabled {
   background: #C8C0B8;
   color: #F7F3EE;
 }

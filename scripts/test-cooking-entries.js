@@ -22,7 +22,7 @@ const navigationCalls = []
 const toastCalls = []
 
 global.wx = {
-  getSystemInfoSync: () => ({ statusBarHeight: 44, windowWidth: 375 }),
+  getWindowInfo: () => ({ statusBarHeight: 44, windowWidth: 375 }),
   getMenuButtonBoundingClientRect: () => ({ top: 52, left: 280, height: 32 }),
   navigateTo: ({ url }) => navigationCalls.push(url),
   navigateBack: () => {},
@@ -129,20 +129,20 @@ const snapshotMock = {
   }
 }
 
-const recipeDetailDefinition = loadPageDefinition('miniprogram/pages/recipe-detail/index.ts', {
-  '../../services/ingredient.service': { getIngredientsByIds: async () => [] },
-  '../../services/recipe.service': {
+const recipeDetailDefinition = loadPageDefinition('miniprogram/packages/recipes/pages/recipe-detail/index.ts', {
+  '../../../../services/ingredient.service': { getIngredientsByIds: async () => [] },
+  '../../../../services/recipe.service': {
     getRecipeAvailability: async () => null,
     async getRecipeById(recipeId) {
       entryState.local.recipeIds.push(recipeId)
       return localRecipe
     }
   },
-  '../../stores/ingredient.store': { readSelectedIngredientIds: async () => [] },
-  '../../stores/cooking-session.store': cookingStoreMock,
-  '../../stores/shopping-list.store': { addShoppingListStoreItems: async () => ({ ok: true, data: {} }) },
-  '../../utils/recipe-snapshot': snapshotMock,
-  '../../stores/user.store': {
+  '../../../../stores/ingredient.store': { readSelectedIngredientIds: async () => [] },
+  '../../../../stores/cooking-session.store': cookingStoreMock,
+  '../../../../stores/shopping-list.store': { addShoppingListStoreItems: async () => ({ ok: true, data: {} }) },
+  '../../../../utils/recipe-snapshot': snapshotMock,
+  '../../../../stores/user.store': {
     isFavoriteRecipe: async () => false,
     readBrowsingHistoryRecipeIds: async () => [],
     readUserProfile: async () => ({}),
@@ -152,17 +152,17 @@ const recipeDetailDefinition = loadPageDefinition('miniprogram/pages/recipe-deta
   }
 })
 
-const generatedRecipeDefinition = loadPageDefinition('miniprogram/pages/generated-recipe/index.ts', {
-  '../../services/ingredient.service': { getIngredientsByIds: async () => [] },
-  '../../services/generated-recipe.service': { generateRecipe: async () => ({ ok: false }) },
-  '../../stores/cooking-session.store': cookingStoreMock,
-  '../../stores/ingredient.store': {
+const generatedRecipeDefinition = loadPageDefinition('miniprogram/packages/ai/pages/generated-recipe/index.ts', {
+  '../../../../services/ingredient.service': { getIngredientsByIds: async () => [] },
+  '../../../../services/generated-recipe.service': { generateRecipe: async () => ({ ok: false }) },
+  '../../../../stores/cooking-session.store': cookingStoreMock,
+  '../../../../stores/ingredient.store': {
     readSelectedIngredientIds: async () => [],
     toggleIngredientSelection: async () => {}
   },
-  '../../stores/user.store': { readUserProfile: async () => ({}) },
-  '../../utils/status-feedback': { resolveFailureFeedback: () => ({}) },
-  '../../utils/recipe-snapshot': snapshotMock
+  '../../../../stores/user.store': { readUserProfile: async () => ({}) },
+  '../../../../utils/status-feedback': { resolveFailureFeedback: () => ({}) },
+  '../../../../utils/recipe-snapshot': snapshotMock
 })
 
 async function testRecipeDetailEntry(resumed) {
@@ -191,7 +191,7 @@ async function testRecipeDetailEntry(resumed) {
   assert.strictEqual(toastCalls.length, 0)
   assert.strictEqual(
     last(navigationCalls),
-    `/pages/cooking-mode/index?sessionId=${encodeURIComponent(entryState.local.sessionId)}&resumed=${resumed ? '1' : '0'}`
+    `/packages/recipes/pages/cooking-mode/index?sessionId=${encodeURIComponent(entryState.local.sessionId)}&resumed=${resumed ? '1' : '0'}`
   )
 }
 
@@ -221,7 +221,7 @@ async function testGeneratedRecipeEntry(resumed) {
   assert.strictEqual(toastCalls.length, 0)
   assert.strictEqual(
     last(navigationCalls),
-    `/pages/cooking-mode/index?sessionId=${encodeURIComponent(entryState.generated.sessionId)}&resumed=${resumed ? '1' : '0'}`
+    `/packages/recipes/pages/cooking-mode/index?sessionId=${encodeURIComponent(entryState.generated.sessionId)}&resumed=${resumed ? '1' : '0'}`
   )
 }
 
@@ -234,7 +234,7 @@ async function testDamagedProgressRecoveryEntry() {
     cookingStarted: false
   })
   await detailPage.onStartCooking()
-  assert.strictEqual(last(navigationCalls), '/pages/cooking-mode/index?sessionId=repair-cooking-progress')
+  assert.strictEqual(last(navigationCalls), '/packages/recipes/pages/cooking-mode/index?sessionId=repair-cooking-progress')
   entryState.local.failure = false
 
   navigationCalls.length = 0
@@ -246,7 +246,7 @@ async function testDamagedProgressRecoveryEntry() {
     startingCooking: false
   })
   await generatedPage.onStartCooking()
-  assert.strictEqual(last(navigationCalls), '/pages/cooking-mode/index?sessionId=repair-cooking-progress')
+  assert.strictEqual(last(navigationCalls), '/packages/recipes/pages/cooking-mode/index?sessionId=repair-cooking-progress')
   entryState.generated.failure = false
 }
 
@@ -259,18 +259,18 @@ function assertMarkers(source, markers, sourceName) {
 function testRoutesAndLegacyEntries() {
   const appJson = JSON.parse(fs.readFileSync(path.join(root, 'miniprogram/app.json'), 'utf8'))
   for (const route of [
-    'pages/cooking-mode/index',
-    'pages/favorites/index',
-    'pages/history/index',
-    'pages/ai-chat/index'
+    'packages/recipes/pages/cooking-mode/index',
+    'packages/account/pages/favorites/index',
+    'packages/account/pages/history/index',
+    'packages/ai/pages/ai-chat/index'
   ]) {
-    assert(appJson.pages.includes(route), `app.json 缺少页面注册：${route}`)
+    assert(appJson.subPackages.some((pkg) => pkg.pages.some((page) => `${pkg.root}/${page}` === route)), `app.json 缺少页面注册：${route}`)
   }
 
-  const detailTs = fs.readFileSync(path.join(root, 'miniprogram/pages/recipe-detail/index.ts'), 'utf8')
-  const detailWxml = fs.readFileSync(path.join(root, 'miniprogram/pages/recipe-detail/index.wxml'), 'utf8')
-  const generatedTs = fs.readFileSync(path.join(root, 'miniprogram/pages/generated-recipe/index.ts'), 'utf8')
-  const generatedWxml = fs.readFileSync(path.join(root, 'miniprogram/pages/generated-recipe/index.wxml'), 'utf8')
+  const detailTs = fs.readFileSync(path.join(root, 'miniprogram/packages/recipes/pages/recipe-detail/index.ts'), 'utf8')
+  const detailWxml = fs.readFileSync(path.join(root, 'miniprogram/packages/recipes/pages/recipe-detail/index.wxml'), 'utf8')
+  const generatedTs = fs.readFileSync(path.join(root, 'miniprogram/packages/ai/pages/generated-recipe/index.ts'), 'utf8')
+  const generatedWxml = fs.readFileSync(path.join(root, 'miniprogram/packages/ai/pages/generated-recipe/index.wxml'), 'utf8')
   const profileTs = fs.readFileSync(path.join(root, 'miniprogram/pages/profile/index.ts'), 'utf8')
   const profileWxml = fs.readFileSync(path.join(root, 'miniprogram/pages/profile/index.wxml'), 'utf8')
 
@@ -280,7 +280,7 @@ function testRoutesAndLegacyEntries() {
     'startOrResumeCookingSessionStore',
     'toggleFavoriteRecipe',
     'recordRecipeHistory',
-    '/pages/ai-chat/index'
+    '/packages/ai/pages/ai-chat/index'
   ], 'recipe-detail/index.ts')
   assertMarkers(detailWxml, [
     'bindtap="onStartCooking"',
@@ -295,9 +295,9 @@ function testRoutesAndLegacyEntries() {
   ], 'generated-recipe/index.ts')
   assertMarkers(generatedWxml, ['bindtap="onStartCooking"', '开始料理'], 'generated-recipe/index.wxml')
   assertMarkers(profileTs, [
-    "url: '/pages/favorites/index'",
-    "url: '/pages/history/index'",
-    "url: '/pages/ai-chat/index'"
+    "url: '/packages/account/pages/favorites/index'",
+    "url: '/packages/account/pages/history/index'",
+    "url: '/packages/ai/pages/ai-chat/index'"
   ], 'profile/index.ts')
   assertMarkers(profileWxml, [
     'bindtap="goToFavorites"',

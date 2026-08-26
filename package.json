@@ -11,6 +11,8 @@
     "test:home-ui-v31": "node scripts/test-home-ui-v31.js",
     "test-home-ui-v31": "node scripts/test-home-ui-v31.js",
     "test:release-ui-v35": "node scripts/test-release-ui-v35.js",
+    "test:subpackage-assets-v352": "node scripts/test-subpackage-assets-v352.js",
+    "test:food-runtime-v352": "node scripts/test-food-runtime-v352.js",
     "test:recommend-pages": "node scripts/test-recommend-pages.js",
     "test:substitution": "node scripts/test-substitution.js",
     "test:recipe-detail": "node scripts/test-recipe-detail.js",

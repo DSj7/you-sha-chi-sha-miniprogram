@@ -18,7 +18,7 @@ require.extensions['.ts'] = function loadTs(module, filename) {
 }
 
 const root = path.resolve(__dirname, '..')
-const pagePath = 'miniprogram/pages/cooking-mode/index.ts'
+const pagePath = 'miniprogram/packages/recipes/pages/cooking-mode/index.ts'
 
 const realDateNow = Date.now
 const realSetInterval = global.setInterval
@@ -62,7 +62,7 @@ const wxCalls = {
 }
 
 global.wx = {
-  getSystemInfoSync: () => ({ statusBarHeight: 44, windowWidth: 390 }),
+  getWindowInfo: () => ({ statusBarHeight: 44, windowWidth: 390 }),
   getMenuButtonBoundingClientRect: () => ({ top: 52, left: 292, height: 32 }),
   setKeepScreenOn: (options) => wxCalls.keepScreenOn.push(options),
   enableAlertBeforeUnload: (options) => wxCalls.enableAlertBeforeUnload.push(options),
@@ -72,7 +72,7 @@ global.wx = {
   navigateBack: (options) => wxCalls.navigateBack.push(options),
   switchTab: (options) => wxCalls.switchTab.push(options)
 }
-global.getCurrentPages = () => [{ route: 'pages/recipe-detail/index' }, { route: 'pages/cooking-mode/index' }]
+global.getCurrentPages = () => [{ route: 'packages/recipes/pages/recipe-detail/index' }, { route: 'packages/recipes/pages/cooking-mode/index' }]
 
 function clone(value) {
   return value === null || value === undefined
@@ -344,13 +344,13 @@ const feedbackHarness = {
 }
 
 const pageDefinition = loadRegisteredDefinition(pagePath, 'Page', {
-  '../../stores/cooking-session.store': storeMock,
-  '../../stores/feedback.store': {
+  '../../../../stores/cooking-session.store': storeMock,
+  '../../../../stores/feedback.store': {
     recordCookingHistoryStore: feedbackHarness.recordCookingHistoryStore.bind(feedbackHarness),
     submitCookingFeedbackStore: feedbackHarness.submitCookingFeedbackStore.bind(feedbackHarness),
     skipCookingFeedbackStore: feedbackHarness.skipCookingFeedbackStore.bind(feedbackHarness)
   },
-  '../../services/recipe.service': {
+  '../../../../services/recipe.service': {
     getRecipeById: async () => ({
       tags: ['家常'],
       ingredientIds: ['ing_tomato']
@@ -630,11 +630,11 @@ function assertMarkers(source, markers, sourceName) {
 
 function testPageAndComponentRegistration() {
   const appJson = JSON.parse(fs.readFileSync(path.join(root, 'miniprogram/app.json'), 'utf8'))
-  const pageJson = JSON.parse(fs.readFileSync(path.join(root, 'miniprogram/pages/cooking-mode/index.json'), 'utf8'))
+  const pageJson = JSON.parse(fs.readFileSync(path.join(root, 'miniprogram/packages/recipes/pages/cooking-mode/index.json'), 'utf8'))
   const timerJson = JSON.parse(fs.readFileSync(path.join(root, 'miniprogram/components/step-timer/index.json'), 'utf8'))
   const cardJson = JSON.parse(fs.readFileSync(path.join(root, 'miniprogram/components/cooking-step-card/index.json'), 'utf8'))
 
-  assert(appJson.pages.includes('pages/cooking-mode/index'), 'app.json 应注册 cooking-mode 页面')
+  assert(appJson.subPackages.some((pkg) => pkg.root === 'packages/recipes' && pkg.pages.includes('pages/cooking-mode/index')), 'app.json 应注册 cooking-mode 分包页面')
   assert.strictEqual(pageJson.usingComponents['step-timer'], '/components/step-timer/index')
   assert.strictEqual(pageJson.usingComponents['cooking-step-card'], '/components/cooking-step-card/index')
   assert.strictEqual(timerJson.component, true)
@@ -646,7 +646,7 @@ function testPageAndComponentRegistration() {
   assert.strictEqual(typeof timerComponentDefinition.methods.onReset, 'function')
   assert.strictEqual(typeof stepCardComponentDefinition.methods.onImageError, 'function')
 
-  const pageWxml = fs.readFileSync(path.join(root, 'miniprogram/pages/cooking-mode/index.wxml'), 'utf8')
+  const pageWxml = fs.readFileSync(path.join(root, 'miniprogram/packages/recipes/pages/cooking-mode/index.wxml'), 'utf8')
   const timerWxml = fs.readFileSync(path.join(root, 'miniprogram/components/step-timer/index.wxml'), 'utf8')
   const cardWxml = fs.readFileSync(path.join(root, 'miniprogram/components/cooking-step-card/index.wxml'), 'utf8')
 

@@ -246,10 +246,10 @@ async function testStorageFailureAndOfflineUse() {
 function testPagePathAndFlows() {
   const root = path.resolve(__dirname, '..')
   const appJson = JSON.parse(fs.readFileSync(path.join(root, 'miniprogram/app.json'), 'utf8'))
-  assert(appJson.pages.includes('pages/pantry/index'))
+  assert(appJson.subPackages.some((pkg) => pkg.root === 'packages/food' && pkg.pages.includes('pages/pantry/index')))
 
-  const pageTs = fs.readFileSync(path.join(root, 'miniprogram/pages/pantry/index.ts'), 'utf8')
-  const pageWxml = fs.readFileSync(path.join(root, 'miniprogram/pages/pantry/index.wxml'), 'utf8')
+  const pageTs = fs.readFileSync(path.join(root, 'miniprogram/packages/food/pages/pantry/index.ts'), 'utf8')
+  const pageWxml = fs.readFileSync(path.join(root, 'miniprogram/packages/food/pages/pantry/index.wxml'), 'utf8')
   for (const marker of [
     'addPantryStoreItem',
     'updatePantryStoreItem',

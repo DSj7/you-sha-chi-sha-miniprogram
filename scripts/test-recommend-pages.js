@@ -39,7 +39,7 @@ ingredientService.getIngredientsByIds = async (ids) => ids.map((id) => ({
 recipeService.getRecommendedRecipes = async () => recommendations
 
 global.wx = {
-  getSystemInfoSync: () => ({ statusBarHeight: 44 }),
+  getWindowInfo: () => ({ statusBarHeight: 44 }),
   navigateTo: ({ url }) => { navigatedUrl = url },
   navigateBack: () => {},
   switchTab: () => {}
@@ -48,7 +48,7 @@ global.getCurrentPages = () => [{}, {}]
 
 let pageDefinition
 global.Page = (definition) => { pageDefinition = definition }
-require('../miniprogram/pages/ai-recommend/index.ts')
+require('../miniprogram/packages/ai/pages/ai-recommend/index.ts')
 
 function createPage() {
   return {
@@ -147,12 +147,12 @@ function testOpenDetail() {
   navigatedUrl = ''
   const page = createPage()
   page.onRecipeTap({ currentTarget: { dataset: { id: 'recipe_tomato_egg' } } })
-  assert.strictEqual(navigatedUrl, '/pages/recipe-detail/index?recipeId=recipe_tomato_egg')
+  assert.strictEqual(navigatedUrl, '/packages/recipes/pages/recipe-detail/index?recipeId=recipe_tomato_egg')
 }
 
 function testMenuCardMarkup() {
-  for (const page of ['ai-recommend', 'recipe-list']) {
-    const wxml = fs.readFileSync(path.join(root, `miniprogram/pages/${page}/index.wxml`), 'utf8')
+  for (const page of ['packages/ai/pages/ai-recommend', 'packages/recipes/pages/recipe-list']) {
+    const wxml = fs.readFileSync(path.join(root, `miniprogram/${page}/index.wxml`), 'utf8')
     for (const requiredText of [
       '为你精选',
       '根据你已有的食材生成的推荐菜单',

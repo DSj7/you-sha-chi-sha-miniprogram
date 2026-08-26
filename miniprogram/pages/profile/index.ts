@@ -365,37 +365,37 @@ Page({
 
   goToFavorites() {
     wx.navigateTo({
-      url: '/pages/favorites/index'
+      url: '/packages/account/pages/favorites/index'
     })
   },
 
   goToHistory() {
     wx.navigateTo({
-      url: '/pages/history/index'
+      url: '/packages/account/pages/history/index'
     })
   },
 
   goToPantry() {
     wx.navigateTo({
-      url: '/pages/pantry/index'
+      url: '/packages/food/pages/pantry/index'
     })
   },
 
   goToShoppingList() {
     wx.navigateTo({
-      url: '/pages/shopping-list/index'
+      url: '/packages/account/pages/shopping-list/index'
     })
   },
 
   goToFeedbackHistory() {
     wx.navigateTo({
-      url: '/pages/history/index?view=feedback'
+      url: '/packages/account/pages/history/index?view=feedback'
     })
   },
 
   goToAiChat() {
     wx.navigateTo({
-      url: '/pages/ai-chat/index'
+      url: '/packages/ai/pages/ai-chat/index'
     })
   },
 

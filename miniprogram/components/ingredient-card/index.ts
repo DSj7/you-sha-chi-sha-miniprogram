@@ -1,3 +1,5 @@
+import { shouldResetIngredientImageState } from '../../utils/recipe-image'
+
 Component({
   properties: {
     ingredientId: {
@@ -28,11 +30,14 @@ Component({
   },
 
   observers: {
-    image() {
-      this.setData({
-        imageLoaded: false,
-        imageFailed: false
-      })
+    image(nextImage: string, previousImage: string) {
+      // renderByState 会重建 displayIngredients；相同 src 的卡片不能因此丢失 load 状态。
+      if (shouldResetIngredientImageState(nextImage, previousImage)) {
+        this.setData({
+          imageLoaded: false,
+          imageFailed: false
+        })
+      }
     }
   },
 
